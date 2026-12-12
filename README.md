@@ -7,14 +7,14 @@ signature set per explicit target branch.
 ## Current status
 
 This is a development prerelease, not a validated production release.
-The initial 23 rules cover selected Ruby 3.4 and 4.0 API differences. Full core
+The shift rules cover selected Ruby 3.4 and 4.0 API differences. Full core
 coverage and real Rigor integration still need review and validation.
 `rules/core.json` lists the unresolved work, and `release-check` blocks publication
 while any item remains. Passing RBS validation alone does not establish API coverage.
 
-The pinned Source RBS is 4.2.0. The target versions are CRuby 3.3.12 and 3.4.11;
+The pinned Source RBS is 4.3.0. The target versions are CRuby 3.3.14 and 3.4.13;
 the initial platform guarantee is Linux x86_64. The source API baseline is Ruby
-4.0.7. See [ADR-0](docs/adr/0000-project-concept.md) and the later ADRs for the
+4.0.10. See [ADR-0](docs/adr/0000-project-concept.md) and the later ADRs for the
 agreed design.
 
 ## Develop
@@ -116,14 +116,14 @@ for the exact manifest and every target. A report has this shape:
   "approved_by": "reviewer identity",
   "targets": {
     "3.3": {
-      "ruby_version": "3.3.12",
+      "ruby_version": "3.3.14",
       "platform": "x86_64-linux",
       "runtime": true,
       "consumer": true,
       "coverage_review": true
     },
     "3.4": {
-      "ruby_version": "3.4.11",
+      "ruby_version": "3.4.13",
       "platform": "x86_64-linux",
       "runtime": true,
       "consumer": true,

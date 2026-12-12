@@ -42,6 +42,7 @@ module RBS
         raise Error, "declaration must be absolute: #{name}" unless name.start_with?("::")
 
         _, directives, declarations = RBS::Parser.parse_signature(files.fetch(path))
+        declarations = declarations.dup if declarations.frozen?
         if action.end_with?("_member")
           apply_member(declarations, rule)
         else
@@ -53,10 +54,10 @@ module RBS
       end
 
       def apply_member(declarations, rule)
-        owner, = unique(find_declarations(declarations, rule.fetch("declaration")), "declaration #{rule["declaration"]}")
+        owner, parent = unique(find_declarations(declarations, rule.fetch("declaration")), "declaration #{rule["declaration"]}")
         raise Error, "declaration #{rule["declaration"]} cannot have members" unless owner.respond_to?(:members)
 
-        members = owner.members
+        members = mutable_members(owner, parent)
         action = rule.fetch("action")
         before = parse_member(rule.fetch("before"), owner) unless action == "add_member"
         after = parse_member(rule.fetch("after"), owner) unless action == "remove_member"
@@ -77,8 +78,7 @@ module RBS
         if action == "add_declaration"
           raise Error, "duplicate declaration #{name}" unless find_declarations(declarations, name).empty?
 
-          parent, namespace = insertion_parent(declarations, after, name)
-          parent << after
+          insertion_parent(declarations, after, name) << after
         else
           current, parent, namespace = unique(find_declarations(declarations, name), "declaration #{name}")
           before = parse_declaration(rule.fetch("before"))
@@ -142,17 +142,26 @@ module RBS
       end
 
       def insertion_parent(declarations, node, name)
-        return [declarations, "::"] if absolute_name(node, "::") == name
+        return declarations if absolute_name(node, "::") == name
 
         relative_name = node.respond_to?(:new_name) ? node.new_name.to_s : node.name.to_s
         suffix = "::#{relative_name}"
         raise Error, "added declaration does not match #{name}" unless name.end_with?(suffix)
 
         owner_name = name.delete_suffix(suffix)
-        owner, = unique(find_declarations(declarations, owner_name), "declaration #{owner_name}")
+        owner, parent = unique(find_declarations(declarations, owner_name), "declaration #{owner_name}")
         raise Error, "declaration #{owner_name} cannot have members" unless owner.respond_to?(:members)
 
-        [owner.members, "#{owner_name}::"]
+        mutable_members(owner, parent)
+      end
+
+      def mutable_members(owner, parent)
+        members = owner.members
+        return members unless members.frozen?
+
+        members = members.dup
+        parent[parent.index(owner)] = owner.update(members: members)
+        members
       end
 
       def match_index(members, expected)
