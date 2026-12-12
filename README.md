@@ -51,6 +51,24 @@ Each command must run under its selected target Ruby. The driver checks actual
 runtime behavior for the bundled rules. It does not prove full core coverage or
 Rigor compatibility.
 
+## Ruby 4.1 preview target
+
+An opt-in rules file shifts the RBS 4.3.0 core for selected APIs in
+[Ruby 4.1.0-preview2](https://www.ruby-lang.org/en/news/2026/12/08/ruby-4-1-0-preview2-released/).
+Generate and inspect the preview catalog with:
+
+```sh
+bundle exec ruby exe/rbs-shifter generate --rules rules/core-4.1-preview.json --output build/4.1-preview
+bundle exec ruby exe/rbs-shifter validate --root build/4.1-preview --target 4.1
+bundle exec ruby exe/rbs-shifter rigor-options --root build/4.1-preview --target 4.1
+```
+
+The manifest records `4.1.0-preview2`. Rigor's parser expects a numeric version,
+so `rigor-options` emits `4.1.0` alongside the preview core path. Core coverage
+and Rigor integration are still under review. The default build continues to
+package the maintained stable targets, and `release-check` rejects a catalog
+containing a preview target.
+
 ## Build and use a candidate gem
 
 ```sh

@@ -54,6 +54,39 @@ class GeneratorTest < Minitest::Test
     assert_empty @directory.glob(".rbs-shifter-*")
   end
 
+  def test_generates_the_opt_in_preview_with_exact_version_and_parser_version
+    destination = @directory.join("preview")
+    rules_path = RBS::Shifter::ROOT.join("rules/core-4.1-preview.json")
+    RBS::Shifter::Generator.new(rules_path: rules_path).generate(output: destination)
+
+    catalog = RBS::Shifter::Catalog.new(root: destination)
+    assert_equal ["4.1"], catalog.targets
+    assert_equal "4.1.0-preview2", catalog.metadata(target: "4.1").fetch("ruby_version")
+    core = catalog.core_root(target: "4.1")
+    assert_equal({ core_root: core, target_ruby: "4.1.0" }, catalog.rigor_options(target: "4.1"))
+
+    loader = RBS::EnvironmentLoader.new(core_root: core)
+    builder = RBS::DefinitionBuilder.new(env: RBS::Environment.from_loader(loader).resolve_type_names)
+    integer = builder.build_instance(RBS::TypeName.parse("::Integer"))
+    assert_equal ["() -> ::Integer"], integer.methods.fetch(:bit_count).method_types.map(&:to_s)
+    array = builder.build_instance(RBS::TypeName.parse("::Array"))
+    %i[index find_index rindex].each do |name|
+      assert array.methods.fetch(name).method_types.all? { |type| type.type.optional_keywords.key?(:offset) }, name
+    end
+    object_space = builder.build_singleton(RBS::TypeName.parse("::ObjectSpace"))
+    refute object_space.methods.key?(:_id2ref)
+
+    stable_rules = RBS::Shifter::RuleSet.new(path: RBS::Shifter::ROOT.join("rules/core.json"))
+    assert_equal %w[3.3 3.4], stable_rules.targets.keys.sort
+  end
+
+  def test_only_preview_maintenance_can_select_a_preview_version
+    @rules["targets"] = { "4.1" => { "ruby_version" => "4.1.0-preview2", "maintenance" => "normal" } }
+    assert_raises(RBS::Shifter::Error) { generator }
+    @rules["targets"]["4.1"] = { "ruby_version" => "4.1.0", "maintenance" => "preview" }
+    assert_raises(RBS::Shifter::Error) { generator }
+  end
+
   def test_existing_output_is_preserved
     destination = @directory.join("output")
     destination.mkpath

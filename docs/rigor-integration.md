@@ -17,7 +17,7 @@ The example version must be replaced by the package's recorded Target Ruby. A mi
 
 `core_root` validates the manifest format, Source RBS version against the loaded `RBS::VERSION`, target metadata, root confinement including symlinks, the exact recursive `.rbs` file set, and every recorded SHA-256 checksum. Invalid or incomplete packages raise `RBS::Shifter::Error`. Returned metadata is immutable. A package must remain unchanged while the consumer loads it.
 
-`rigor_options` returns the same selection with the recorded Target Ruby, whatever Ruby or platform runs it. Write both values into `.rigor.yml`:
+`rigor_options` returns the same selection whatever Ruby or platform runs it. For stable targets, it passes the recorded Target Ruby to the parser. For preview targets, it passes the numeric version expected by the parser, such as `4.1.0`, while the catalog records the exact preview release. Write both values into `.rigor.yml`:
 
 ```yaml
 target_ruby: "3.3.14"
