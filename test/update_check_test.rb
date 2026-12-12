@@ -67,6 +67,14 @@ class UpdateCheckTest < Minitest::Test
     assert_equal [{ "kind" => "maintenance", "from" => "normal", "to" => "security", "branch" => "3.4" }], check
   end
 
+  def test_tracks_legacy_maintenance_as_a_supported_branch
+    @branches.find { |entry| entry["name"] == 3.3 }["status"] = "legacy maintenance"
+    assert_equal [{ "kind" => "maintenance", "from" => "security", "to" => "legacy", "branch" => "3.3" }], check
+
+    @config["targets"]["3.3"]["maintenance"] = "legacy"
+    assert_empty check
+  end
+
   def test_missing_stable_release_for_maintained_branch_is_an_error
     @releases.reject! { |release| release["version"].start_with?("3.3.") }
     error = assert_raises(RBS::Shifter::Error) { check }

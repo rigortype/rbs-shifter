@@ -36,7 +36,7 @@ module RBS
           unless branch.is_a?(String) && Catalog::BRANCH.match?(branch) && entry.is_a?(Hash) &&
               entry["ruby_version"].is_a?(String) && Catalog::VERSION.match?(entry["ruby_version"]) &&
               entry["ruby_version"].start_with?("#{branch}.") &&
-              %w[normal security].include?(entry["maintenance"]) &&
+              %w[normal legacy security].include?(entry["maintenance"]) &&
               Gem::Version.new(entry["ruby_version"]) < Gem::Version.new(config.fetch("source_ruby"))
             raise Error, "Invalid or unsupported target #{branch.inspect}"
           end

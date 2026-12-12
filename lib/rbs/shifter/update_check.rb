@@ -6,7 +6,11 @@ module RBS
       STABLE_VERSION = /\A\d+\.\d+\.\d+\z/
       RELEASE_VERSION = /\A\d+\.\d+\.\d+(?:[.-][a-zA-Z0-9.-]+)?\z/
       BRANCH = /\A\d+\.\d+\z/
-      MAINTENANCE = { "normal maintenance" => "normal", "security maintenance" => "security" }.freeze
+      MAINTENANCE = {
+        "normal maintenance" => "normal",
+        "legacy maintenance" => "legacy",
+        "security maintenance" => "security"
+      }.freeze
 
       def initialize(config:)
         @config = config
