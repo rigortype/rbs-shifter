@@ -1,0 +1,276 @@
+{
+  "format": 1,
+  "source_rbs": "4.3.0",
+  "source_ruby": "4.0.10",
+  "targets": {
+    "4.1": {
+      "ruby_version": "4.1.0-preview2",
+      "maintenance": "preview"
+    }
+  },
+  "unresolved": [
+    "This preview covers selected API changes against Ruby 4.1.0-preview2. Full core API coverage is unreviewed.",
+    "Review remaining Ruby 4.1 changes, including Ractor and scheduler contracts, IO::Buffer, source ranges, and bit operations.",
+    "Full native and Rigor consumer validation for this preview remain outstanding."
+  ],
+  "rules": [
+    {
+      "id": "array.find_index.offset.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "array.rbs",
+      "declaration": "::Array",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/array.c"
+      ],
+      "before": "def find_index: (untyped object) -> Integer?\n  | () { (E element) -> boolish } -> Integer?\n  | () -> Enumerator[E, Integer?]\n",
+      "after": "def find_index: (untyped object, ?offset: int) -> Integer?\n  | (?offset: int) { (E element) -> boolish } -> Integer?\n  | (?offset: int) -> Enumerator[E, Integer?]\n"
+    },
+    {
+      "id": "array.rindex.offset.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "array.rbs",
+      "declaration": "::Array",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/array.c"
+      ],
+      "before": "def rindex: (untyped object) -> Integer?\n  | () { (E element) -> boolish } -> Integer?\n  | () -> Enumerator[E, Integer?]\n",
+      "after": "def rindex: (untyped object, ?offset: int) -> Integer?\n  | (?offset: int) { (E element) -> boolish } -> Integer?\n  | (?offset: int) -> Enumerator[E, Integer?]\n"
+    },
+    {
+      "id": "dir.mkdir.parents.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "dir.rbs",
+      "declaration": "::Dir",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/dir.rb"
+      ],
+      "before": "def self.mkdir: (path dirname, ?int permissions) -> 0\n",
+      "after": "def self.mkdir: (path dirname, ?int? permissions, ?perm: int?, ?parents: bool) -> 0\n"
+    },
+    {
+      "id": "dir.delete.parents.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "dir.rbs",
+      "declaration": "::Dir",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/dir.rb"
+      ],
+      "before": "def self.delete: (path dirname) -> 0\n",
+      "after": "def self.delete: (path dirname, ?parents: bool, ?ignore_non_empty: bool | :parents) -> 0\n"
+    },
+    {
+      "id": "file.unlink.recursive.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "file.rbs",
+      "declaration": "::File",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/file.c"
+      ],
+      "before": "def self.unlink: (*path file_name) -> Integer\n",
+      "after": "def self.unlink: (*path file_name, ?recursive: bool) -> Integer\n"
+    },
+    {
+      "id": "env.fetch_values.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "rbs/unnamed/env_class.rbs",
+      "declaration": "::RBS::Unnamed::ENVClass",
+      "action": "add_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/hash.c"
+      ],
+      "after": "def fetch_values: (*string names) -> Array[String]\n  | [T] (*string names) { (String name) -> T } -> Array[String | T]\n"
+    },
+    {
+      "id": "gc.start.global.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "gc.rbs",
+      "declaration": "::GC",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/gc.rb"
+      ],
+      "before": "def self.start: (?immediate_sweep: boolish, ?immediate_mark: boolish, ?full_mark: boolish) -> nil\n",
+      "after": "def self.start: (?immediate_sweep: boolish, ?immediate_mark: boolish, ?full_mark: boolish, ?global: boolish) -> nil\n"
+    },
+    {
+      "id": "gc.stat.process.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "gc.rbs",
+      "declaration": "::GC",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/gc.rb"
+      ],
+      "before": "def self.stat: (?Hash[Symbol, untyped]? hash) -> Hash[Symbol, untyped]\n  | (Symbol key) -> Integer\n",
+      "after": "def self.stat: (?Hash[Symbol, untyped]? hash, ?process: boolish) -> Hash[Symbol, untyped]\n  | (Symbol key, ?process: boolish) -> Integer\n"
+    },
+    {
+      "id": "integer.bit_count.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "integer.rbs",
+      "declaration": "::Integer",
+      "action": "add_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/numeric.c"
+      ],
+      "after": "def bit_count: () -> Integer\n"
+    },
+    {
+      "id": "kernel.autoload_relative.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "kernel.rbs",
+      "declaration": "::Kernel",
+      "action": "add_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/load.c"
+      ],
+      "after": "def self?.autoload_relative: (interned const, path filename) -> nil\n"
+    },
+    {
+      "id": "module.autoload_relative.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "module.rbs",
+      "declaration": "::Module",
+      "action": "add_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/load.c"
+      ],
+      "after": "def autoload_relative: (interned constant, path filename) -> nil\n"
+    },
+    {
+      "id": "match_data.integer_at.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "match_data.rbs",
+      "declaration": "::MatchData",
+      "action": "add_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/re.c"
+      ],
+      "after": "def integer_at: (Integer | String | Symbol capture, ?int radix) -> Integer?\n"
+    },
+    {
+      "id": "module.descendants.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "module.rbs",
+      "declaration": "::Module",
+      "action": "add_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/class.c"
+      ],
+      "after": "def descendants: () -> Array[Module]\n"
+    },
+    {
+      "id": "module.method_defined.include_private.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "module.rbs",
+      "declaration": "::Module",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/vm_method.c"
+      ],
+      "before": "def method_defined?: (interned name, ?boolish inherit) -> bool\n",
+      "after": "def method_defined?: (interned name, ?boolish inherit, ?boolish include_private) -> bool\n"
+    },
+    {
+      "id": "object_space.id2ref.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "object_space.rbs",
+      "declaration": "::ObjectSpace",
+      "action": "remove_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/NEWS.md",
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/gc.c"
+      ],
+      "before": "%a{deprecated}\ndef self._id2ref: (Integer id) -> untyped\n"
+    },
+    {
+      "id": "range.clamp.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "range.rbs",
+      "declaration": "::Range",
+      "action": "add_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/range.c"
+      ],
+      "after": "def clamp: [T] (T? minimum, T? maximum) -> Range[E | T]\n  | [T] (Range[T] bounds) -> Range[E | T]\n"
+    },
+    {
+      "id": "proc.refined.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "proc.rbs",
+      "declaration": "::Proc",
+      "action": "add_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/proc.c"
+      ],
+      "after": "def refined: (*Module refinements) -> Proc\n"
+    },
+    {
+      "id": "string.tr.pairs.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/string.c"
+      ],
+      "before": "def tr: (selector source, string replacement) -> String\n",
+      "after": "def tr: (selector source, string replacement) -> String\n  | (Hash[string, string] pairs) -> String\n"
+    },
+    {
+      "id": "string.tr_bang.pairs.4.1-preview2",
+      "targets": [
+        "4.1"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/string.c"
+      ],
+      "before": "def tr!: (selector source, string replacement) -> self?\n",
+      "after": "def tr!: (selector source, string replacement) -> self?\n  | (Hash[string, string] pairs) -> self?\n"
+    }
+  ]
+}

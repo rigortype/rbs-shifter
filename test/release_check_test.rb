@@ -62,4 +62,17 @@ class ReleaseCheckTest < Minitest::Test
     error = assert_raises(RBS::Shifter::Error) { check }
     assert_match(/Unreviewed API/, error.message)
   end
+
+  def test_preview_target_blocks_release_even_with_complete_evidence
+    manifest_path = @root.join("manifest.json")
+    manifest = JSON.parse(manifest_path.read)
+    version = "3.3.0-preview2"
+    manifest["targets"]["3.3"]["ruby_version"] = version
+    manifest_path.write(JSON.generate(manifest))
+    @report["manifest_sha256"] = Digest::SHA256.file(manifest_path).hexdigest
+    @report["targets"]["3.3"]["ruby_version"] = version
+
+    error = assert_raises(RBS::Shifter::Error) { check }
+    assert_match(/Publication blocked for preview Ruby targets/, error.message)
+  end
 end

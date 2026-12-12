@@ -9,6 +9,9 @@ module RBS
         catalog = Catalog.new(root: root)
         manifest_text = root.join("manifest.json").read
         manifest = JSON.parse(manifest_text)
+        if manifest.fetch("targets").values.any? { |entry| Catalog::PREVIEW_VERSION.match?(entry.fetch("ruby_version")) }
+          raise Error, "Publication blocked for preview Ruby targets"
+        end
         unresolved = manifest.fetch("unresolved", ["Coverage review is missing"])
         unless unresolved.is_a?(Array) && unresolved.empty?
           raise Error, "Publication blocked by unresolved API differences: #{Array(unresolved).join('; ')}"
