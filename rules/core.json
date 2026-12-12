@@ -1,23 +1,24 @@
 {
   "format": 1,
-  "source_rbs": "4.2.0",
-  "source_ruby": "4.0.7",
+  "source_rbs": "4.3.0",
+  "source_ruby": "4.0.10",
   "targets": {
     "3.3": {
-      "ruby_version": "3.3.12",
-      "maintenance": "security"
+      "ruby_version": "3.3.14",
+      "maintenance": "legacy"
     },
     "3.4": {
-      "ruby_version": "3.4.11",
+      "ruby_version": "3.4.13",
       "maintenance": "normal"
     }
   },
   "unresolved": [
-    "The initial rules cover selected documented API differences only; the full Source RBS 4.2.0 core audit against each exact Target Ruby is incomplete.",
+    "The initial rules cover selected documented API differences only; the full Source RBS 4.3.0 core audit against each exact Target Ruby is incomplete.",
+    "Review core signature changes in Source RBS 4.3.0 against both Target Rubies, including signatures removed upstream for APIs that Ruby 4.0 dropped.",
     "Set and Pathname promotion to core, their cross-references, and earlier stdlib availability require review before publication.",
     "Ractor redesign, Fiber scheduler hooks, Range semantics, RubyVM APIs, and other unreviewed Ruby 3.4/4.0 differences require target-specific rules or evidence that no shift is needed.",
     "Time xmlschema and iso8601 core versus stdlib availability has not been independently validated for each target.",
-    "Actual CRuby 3.3.12 and 3.4.11 runtime validation and Rigor integration on the supported platform remain outstanding."
+    "Actual CRuby 3.3.14 and 3.4.13 runtime validation and Rigor integration on the supported platform remain outstanding."
   ],
   "rules": [
     {
@@ -240,10 +241,10 @@
       "file": "gc.rbs",
       "declaration": "::GC",
       "action": "remove_member",
-      "before": "def self.config: () -> Hash[Symbol, untyped]\n               | (Hash[Symbol, untyped]) -> Hash[Symbol, untyped]\n",
+      "before": "def self.config: () -> Hash[Symbol, untyped]\n               | (Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/8aee3b6fa6231dbd6fefe01f2ba20e3104228a6f/core/gc.rbs"
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs"
       ]
     },
     {
@@ -299,10 +300,10 @@
       "file": "fiber.rbs",
       "declaration": "::Fiber",
       "action": "replace_member",
-      "before": "def raise: (?string msg, ?cause: Exception?) -> untyped\n         | (_Exception, ?string msg, ?Array[string] | Array[Thread::Backtrace::Location] | nil backtrace, ?cause: Exception?) -> untyped\n",
+      "before": "def raise: (?string msg, ?cause: Exception?) -> untyped\n         | (_Exception, ?string | _ToS msg, ?Array[string] | Array[Thread::Backtrace::Location] | nil backtrace, ?cause: Exception?) -> untyped\n         | (_Exception, ?cause: Exception?, **untyped) -> untyped\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/8aee3b6fa6231dbd6fefe01f2ba20e3104228a6f/core/fiber.rbs"
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/fiber.rbs"
       ],
       "after": "def raise: (?string msg) -> untyped\n         | (_Exception, ?string msg, ?Array[string] | Array[Thread::Backtrace::Location] | nil backtrace) -> untyped\n"
     },
@@ -330,10 +331,10 @@
       "file": "thread.rbs",
       "declaration": "::Thread",
       "action": "replace_member",
-      "before": "def raise: (?String message, ?cause: Exception?) -> nil\n         | (_Exception, ?_ToS message, ?Array[Thread::Backtrace::Location] | Array[String] | nil backtrace, ?cause: Exception?) -> nil\n",
+      "before": "def raise: (?String message, ?cause: Exception?) -> nil\n         | (_Exception, ?_ToS message, ?Array[Thread::Backtrace::Location] | Array[String] | nil backtrace, ?cause: Exception?) -> nil\n         | (_Exception, ?cause: Exception?, **untyped) -> nil\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/8aee3b6fa6231dbd6fefe01f2ba20e3104228a6f/core/thread.rbs"
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs"
       ],
       "after": "def raise: (?String message) -> nil\n         | (_Exception, ?_ToS message, ?Array[Thread::Backtrace::Location] | Array[String] | nil backtrace) -> nil\n"
     },

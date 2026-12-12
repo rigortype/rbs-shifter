@@ -13,5 +13,5 @@ Gem::Specification.new do |spec|
   spec.bindir = "exe"
   spec.executables = ["rbs-shifter"]
   spec.require_paths = ["lib"]
-  spec.add_dependency "rbs", "= 4.2.0"
+  spec.add_dependency "rbs", "= 4.3.0"
 end

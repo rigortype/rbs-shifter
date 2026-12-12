@@ -100,6 +100,11 @@ class TransformerTest < Minitest::Test
     assert_equal %w[Other Array], parse(output).map { |node| node.name.to_s }
   end
 
+  def test_add_top_level_declaration_to_empty_file
+    output = transform("", rule("add_declaration", after: "class Array\nend"))
+    assert_equal ["Array"], parse(output).map { |node| node.name.to_s }
+  end
+
   def test_changed_member_precondition_fails
     error = assert_raises(RBS::Shifter::Error) do
       transform("class Array\ndef modern: () -> Integer\nend",
