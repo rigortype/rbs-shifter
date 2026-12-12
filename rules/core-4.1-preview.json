@@ -175,7 +175,7 @@
       "evidence": [
         "https://github.com/ruby/ruby/blob/30054fe83a46d4a413cff6267e25360513a45a3f/re.c"
       ],
-      "after": "def integer_at: (int | String | Symbol capture, ?int radix) -> Integer?\n"
+      "after": "def integer_at: (Integer | String | Symbol capture, ?int radix) -> Integer?\n"
     },
     {
       "id": "module.descendants.4.1-preview2",

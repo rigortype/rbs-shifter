@@ -69,6 +69,10 @@ class GeneratorTest < Minitest::Test
     builder = RBS::DefinitionBuilder.new(env: RBS::Environment.from_loader(loader).resolve_type_names)
     integer = builder.build_instance(RBS::TypeName.parse("::Integer"))
     assert_equal ["() -> ::Integer"], integer.methods.fetch(:bit_count).method_types.map(&:to_s)
+    match_data = builder.build_instance(RBS::TypeName.parse("::MatchData"))
+    integer_at = match_data.methods.fetch(:integer_at).method_types.fetch(0).type
+    assert_equal "::Integer | ::String | ::Symbol", integer_at.required_positionals.fetch(0).type.to_s
+    assert_equal "::int", integer_at.optional_positionals.fetch(0).type.to_s
     array = builder.build_instance(RBS::TypeName.parse("::Array"))
     %i[index find_index rindex].each do |name|
       assert array.methods.fetch(name).method_types.all? { |type| type.type.optional_keywords.key?(:offset) }, name
