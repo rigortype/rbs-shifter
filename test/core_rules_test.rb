@@ -49,6 +49,37 @@ class CoreRulesTest < Minitest::Test
     end
   end
 
+  def test_binding_implicit_parameter_methods_are_absent
+    %w[3.3 3.4].each do |target|
+      methods = definition(target, "Binding").methods
+      %i[implicit_parameter_defined? implicit_parameter_get implicit_parameters].each do |name|
+        refute methods.key?(name), "#{target} Binding##{name}"
+      end
+    end
+  end
+
+  def test_enumerator_produce_accepts_an_initial_value_without_a_size_keyword
+    %w[3.3 3.4].each do |target|
+      types = method_types(target, "Enumerator", :produce, singleton: true)
+      assert_equal [
+        "[T] () { (T? prev) -> T } -> ::Enumerator[T, untyped]",
+        "[T] (T initial) { (T prev) -> T } -> ::Enumerator[T, untyped]"
+      ], types.map(&:to_s), target
+    end
+  end
+
+  def test_process_status_retains_deprecated_bitwise_operators
+    %w[3.3 3.4].each do |target|
+      methods = definition(target, "Process::Status").methods
+      %i[& >>].each do |name|
+        assert methods.key?(name), "#{target} Process::Status##{name}"
+        method = methods.fetch(name)
+        assert_equal ["(::Integer num) -> ::Integer"], method.method_types.map(&:to_s)
+        assert_includes method.annotations.map(&:string), "deprecated"
+      end
+    end
+  end
+
   def test_strip_methods_have_no_arguments_and_preserve_return_types
     %w[3.3 3.4].each do |target|
       %i[strip strip! lstrip lstrip! rstrip rstrip!].each do |name|
@@ -114,7 +145,7 @@ class CoreRulesTest < Minitest::Test
   private
 
   def definition(target, owner, singleton: false)
-    name = RBS::TypeName.new(name: owner.to_sym, namespace: RBS::Namespace.root)
+    name = RBS::TypeName.parse("::#{owner}")
     builder = self.class.builders.fetch(target)
     singleton ? builder.build_singleton(name) : builder.build_instance(name)
   end

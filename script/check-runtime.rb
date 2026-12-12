@@ -4,6 +4,7 @@
 require "json"
 require "digest"
 require "pathname"
+require "rbconfig"
 require "timeout"
 
 class RuntimeChecks
@@ -163,6 +164,7 @@ class RuntimeChecks
   end
 
   def probes
+    exited_status = -> { Process.wait2(Process.spawn(RbConfig.ruby, "-e", "exit 7")).last }
     checks = {
       "array.rfind.before_4.0" => -> { absent([], :rfind) },
       "array.find.before_4.0" => -> {
@@ -243,7 +245,24 @@ class RuntimeChecks
       "fiber.raise.backtrace_before_3.4" => -> { fiber_backtrace },
       "thread.raise.cause_before_4.0" => -> { thread_cause },
       "thread.raise.backtrace_before_3.4" => -> { thread_backtrace },
-      "kernel.fail.before_3.4" => -> { kernel_backtrace }
+      "kernel.fail.before_3.4" => -> { kernel_backtrace },
+      "binding.implicit_parameter_defined.before_4.0" => -> { absent(binding, :implicit_parameter_defined?) },
+      "binding.implicit_parameter_get.before_4.0" => -> { absent(binding, :implicit_parameter_get) },
+      "binding.implicit_parameters.before_4.0" => -> { absent(binding, :implicit_parameters) },
+      "enumerator.produce.size_before_4.0" => -> {
+        rejects(ArgumentError) { Enumerator.produce(1, size: 2, &:succ) }
+        assert(Enumerator.produce(1, &:succ).take(2) == [1, 2], "Enumerator.produce lost initial value")
+        assert(Enumerator.produce { |previous| (previous || 0) + 1 }.take(2) == [1, 2],
+               "Enumerator.produce lost block-only form")
+      },
+      "process.status.bitand.before_4.0" => -> {
+        status = exited_status.call
+        assert((status & 0xff00) == (status.to_i & 0xff00), "Process::Status#& differs")
+      },
+      "process.status.rshift.before_4.0" => -> {
+        status = exited_status.call
+        assert((status >> 8) == status.exitstatus, "Process::Status#>> differs")
+      }
     }
     { "strip" => "value", "lstrip" => "value \t", "rstrip" => " \tvalue" }.each do |name, expected|
       [false, true].each do |bang|

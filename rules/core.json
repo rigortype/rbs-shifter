@@ -367,6 +367,99 @@
         "https://github.com/ruby/rbs/blob/8aee3b6fa6231dbd6fefe01f2ba20e3104228a6f/core/kernel.rbs"
       ],
       "after": "def self?.fail: () -> bot\n              | (string message, ?cause: Exception?) -> bot\n              | (_Exception exception, ?string | _ToS message, ?String | Array[String] | nil backtrace, ?cause: Exception?) -> bot\n              | (_Exception exception, ?cause: Exception?, **untyped) -> bot\n"
+    },
+    {
+      "id": "binding.implicit_parameter_defined.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "binding.rbs",
+      "declaration": "::Binding",
+      "action": "remove_member",
+      "before": "def implicit_parameter_defined?: (interned symbol) -> bool\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/binding.rbs"
+      ]
+    },
+    {
+      "id": "binding.implicit_parameter_get.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "binding.rbs",
+      "declaration": "::Binding",
+      "action": "remove_member",
+      "before": "def implicit_parameter_get: (interned symbol) -> untyped\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/binding.rbs"
+      ]
+    },
+    {
+      "id": "binding.implicit_parameters.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "binding.rbs",
+      "declaration": "::Binding",
+      "action": "remove_member",
+      "before": "def implicit_parameters: () -> Array[Symbol]\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/binding.rbs"
+      ]
+    },
+    {
+      "id": "enumerator.produce.size_before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "enumerator.rbs",
+      "declaration": "::Enumerator",
+      "action": "replace_member",
+      "before": "def self.produce: [T] (?size: int | Float | Proc::_Callable | nil) { (T? prev) -> T } -> Enumerator[T, untyped]\n                | [T] (T initial, ?size: int | Float | Proc::_Callable | nil) { (T prev) -> T } -> Enumerator[T, untyped]\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/enumerator.rbs"
+      ],
+      "after": "def self.produce: [T] () { (T? prev) -> T } -> Enumerator[T, untyped]\n                | [T] (T initial) { (T prev) -> T } -> Enumerator[T, untyped]\n"
+    },
+    {
+      "id": "process.status.bitand.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "process.rbs",
+      "declaration": "::Process::Status",
+      "action": "add_member",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.3/Process/Status.html",
+        "https://docs.ruby-lang.org/en/3.4/Process/Status.html",
+        "https://github.com/ruby/rbs/blob/v4.2.0/core/process.rbs"
+      ],
+      "after": "%a{deprecated}\ndef &: (Integer num) -> Integer\n"
+    },
+    {
+      "id": "process.status.rshift.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "process.rbs",
+      "declaration": "::Process::Status",
+      "action": "add_member",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.3/Process/Status.html",
+        "https://docs.ruby-lang.org/en/3.4/Process/Status.html",
+        "https://github.com/ruby/rbs/blob/v4.2.0/core/process.rbs"
+      ],
+      "after": "%a{deprecated}\ndef >>: (Integer num) -> Integer\n"
     }
   ]
 }

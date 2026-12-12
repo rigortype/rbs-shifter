@@ -7,7 +7,7 @@ signature set per explicit target branch.
 ## Current status
 
 This is a development prerelease, not a validated production release.
-The initial 23 rules cover selected Ruby 3.4 and 4.0 API differences. Full core
+The shift rules cover selected Ruby 3.4 and 4.0 API differences. Full core
 coverage and real Rigor integration still need review and validation.
 `rules/core.json` lists the unresolved work, and `release-check` blocks publication
 while any item remains. Passing RBS validation alone does not establish API coverage.
