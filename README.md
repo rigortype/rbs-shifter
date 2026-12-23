@@ -12,7 +12,7 @@ coverage and real Rigor integration still need review and validation.
 `rules/core.json` lists the unresolved work, and `release-check` blocks publication
 while any item remains. Passing RBS validation alone does not establish API coverage.
 
-The pinned Source RBS is 4.3.0. The target versions are CRuby 3.3.14 and 3.4.13;
+The pinned Source RBS is 4.4.0. The target versions are CRuby 3.3.14 and 3.4.13;
 the initial platform guarantee is Linux x86_64. The source API baseline is Ruby
 4.0.10. See [ADR-0](docs/adr/0000-project-concept.md) and the later ADRs for the
 agreed design.
@@ -50,6 +50,24 @@ ruby script/check-runtime.rb build/data 3.4
 Each command must run under its selected target Ruby. The driver checks actual
 runtime behavior for the bundled rules. It does not prove full core coverage or
 Rigor compatibility.
+
+## Ruby 4.1 preview target
+
+An opt-in rules file shifts the RBS 4.4.0 core for selected APIs in the
+Ruby 4.1 development branch. It records the exact Ruby master commit used.
+Generate and inspect the preview catalog with:
+
+```sh
+bundle exec ruby exe/rbs-shifter generate --rules rules/core-4.1-master.json --output build/4.1-master
+bundle exec ruby exe/rbs-shifter validate --root build/4.1-master --target 4.1
+bundle exec ruby exe/rbs-shifter rigor-options --root build/4.1-master --target 4.1
+```
+
+The manifest records Ruby version `4.1.0` and the exact development commit.
+Rigor's parser receives the numeric version alongside the preview core path.
+Core coverage and Rigor integration are still under review. The default build
+continues to package the maintained stable targets, and `release-check` rejects
+a catalog containing a development target.
 
 ## Build and use a candidate gem
 

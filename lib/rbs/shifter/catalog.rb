@@ -10,6 +10,8 @@ module RBS
     class Catalog
       BRANCH = /\A\d+\.\d+\z/
       VERSION = /\A\d+\.\d+\.\d+\z/
+      PREVIEW_VERSION = /\A\d+\.\d+\.0-preview[1-9]\d*\z/
+      RUBY_REVISION = /\A[0-9a-f]{40}\z/
       CHECKSUM = /\A[0-9a-f]{64}\z/
 
       def initialize(root:)
@@ -69,7 +71,9 @@ module RBS
 
       def rigor_options(target:)
         core = core_root(target: target)
-        { core_root: core, target_ruby: @manifest.fetch("targets").fetch(target).fetch("ruby_version") }
+        version = @manifest.fetch("targets").fetch(target).fetch("ruby_version")
+        parser_version = PREVIEW_VERSION.match?(version) ? version.partition("-").first.freeze : version
+        { core_root: core, target_ruby: parser_version }
       end
 
       private
@@ -83,7 +87,11 @@ module RBS
         end
         @manifest.fetch("targets").each do |branch, entry|
           unless BRANCH.match?(branch) && entry.is_a?(Hash) &&
-              entry["ruby_version"].is_a?(String) && VERSION.match?(entry["ruby_version"]) &&
+              entry["ruby_version"].is_a?(String) &&
+              (VERSION.match?(entry["ruby_version"]) || PREVIEW_VERSION.match?(entry["ruby_version"])) &&
+              (!entry.key?("ruby_revision") ||
+                (entry["ruby_revision"].is_a?(String) && RUBY_REVISION.match?(entry["ruby_revision"]))) &&
+              (!entry.key?("ruby_revision") || VERSION.match?(entry["ruby_version"])) &&
               entry["ruby_version"].start_with?("#{branch}.") &&
               relative_path?(entry["core"]) && entry["files"].is_a?(Hash) && !entry["files"].empty?
             raise Error, "Invalid signature metadata for target #{branch}"

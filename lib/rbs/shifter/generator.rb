@@ -45,12 +45,14 @@ module RBS
               path.write(text)
             end
             Validator.new.validate(core_root: core)
-            manifest.fetch("targets")[branch] = {
+            metadata = {
               "ruby_version" => target.fetch("ruby_version"), "core" => "#{branch}/core",
               "files" => shifted.sort.to_h.transform_values { |text| Digest::SHA256.hexdigest(text) },
               "applied_rules" => @rule_set.rules.select { |rule| rule.fetch("targets").include?(branch) }.map { |rule| rule.fetch("id") },
               "validation" => { "rbs" => true, "reproducible" => true, "runtime" => false, "consumer" => false, "coverage_review" => false }
             }
+            metadata["ruby_revision"] = target.fetch("ruby_revision") if target.key?("ruby_revision")
+            manifest.fetch("targets")[branch] = metadata
           end
           %w[BSDL COPYING].each do |name|
             FileUtils.cp(@license_root.join(name), stage.join("RBS-#{name}"))

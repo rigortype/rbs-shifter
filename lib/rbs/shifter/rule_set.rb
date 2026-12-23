@@ -34,10 +34,9 @@ module RBS
         end
         targets.each do |branch, entry|
           unless branch.is_a?(String) && Catalog::BRANCH.match?(branch) && entry.is_a?(Hash) &&
-              entry["ruby_version"].is_a?(String) && Catalog::VERSION.match?(entry["ruby_version"]) &&
+              entry["ruby_version"].is_a?(String) &&
               entry["ruby_version"].start_with?("#{branch}.") &&
-              %w[normal legacy security].include?(entry["maintenance"]) &&
-              Gem::Version.new(entry["ruby_version"]) < Gem::Version.new(config.fetch("source_ruby"))
+              valid_target_version?(entry)
             raise Error, "Invalid or unsupported target #{branch.inspect}"
           end
         end
@@ -60,6 +59,24 @@ module RBS
           raise Error, "Duplicate rule id #{rule['id']}" if ids.include?(rule["id"])
 
           ids << rule["id"]
+        end
+      end
+
+      def valid_target_version?(entry)
+        version = entry.fetch("ruby_version")
+        maintenance = entry["maintenance"]
+        if maintenance == "preview"
+          if entry.key?("ruby_revision")
+            Catalog::VERSION.match?(version) &&
+              entry["ruby_revision"].is_a?(String) &&
+              Catalog::RUBY_REVISION.match?(entry["ruby_revision"])
+          else
+            Catalog::PREVIEW_VERSION.match?(version)
+          end
+        else
+          %w[normal legacy security].include?(maintenance) && !entry.key?("ruby_revision") &&
+            Catalog::VERSION.match?(version) &&
+            Gem::Version.new(version) < Gem::Version.new(config.fetch("source_ruby"))
         end
       end
 

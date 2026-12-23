@@ -142,6 +142,125 @@ class CoreRulesTest < Minitest::Test
     end
   end
 
+  def test_rbs_44_ruby_41_additions_and_removals_are_shifted_for_stable_targets
+    %w[3.3 3.4].each do |target|
+      object_space = definition(target, "ObjectSpace", singleton: true)
+      assert object_space.methods.key?(:_id2ref), "#{target} ObjectSpace._id2ref"
+      assert_equal ["(::Integer id) -> untyped"], method_types(target, "ObjectSpace", :_id2ref, singleton: true).map(&:to_s)
+      assert_includes object_space.methods.fetch(:_id2ref).annotations.map(&:string), "deprecated"
+
+      refute definition(target, "Integer").methods.key?(:bit_count), "#{target} Integer#bit_count"
+      refute definition(target, "Range").methods.key?(:clamp), "#{target} Range#clamp"
+      refute definition(target, "Dir", singleton: true).methods.key?(:scan), "#{target} Dir.scan"
+      refute definition(target, "Dir").methods.key?(:scan), "#{target} Dir#scan"
+      refute definition(target, "Enumerator::Lazy").methods.key?(:tap_each), "#{target} Enumerator::Lazy#tap_each"
+      refute definition(target, "GC::Profiler", singleton: true).methods.key?(:configure), "#{target} GC::Profiler.configure"
+      refute definition(target, "Kernel", singleton: true).methods.key?(:autoload_relative), "#{target} Kernel.autoload_relative"
+      refute definition(target, "Kernel").methods.key?(:autoload_relative), "#{target} Kernel#autoload_relative"
+      refute definition(target, "Module").methods.key?(:autoload_relative), "#{target} Module#autoload_relative"
+      refute definition(target, "Module").methods.key?(:descendants), "#{target} Module#descendants"
+      refute definition(target, "MatchData").methods.key?(:integer_at), "#{target} MatchData#integer_at"
+      refute definition(target, "Method").methods.key?(:source_range), "#{target} Method#source_range"
+      refute definition(target, "UnboundMethod").methods.key?(:source_range), "#{target} UnboundMethod#source_range"
+      refute definition(target, "Proc").methods.key?(:source_range), "#{target} Proc#source_range"
+      refute definition(target, "Proc").methods.key?(:refined), "#{target} Proc#refined"
+      refute definition(target, "Thread::Backtrace::Location").methods.key?(:source_range), "#{target} Location#source_range"
+      refute definition(target, "Ractor").methods.key?(:alive?), "#{target} Ractor#alive?"
+      refute definition(target, "RBS::Unnamed::ENVClass").methods.key?(:fetch_values), "#{target} ENV.fetch_values"
+      %i[bit_clear bit_count bit_flip bit_get bit_index bit_put bit_set bit_set?
+         bitwise_and bitwise_and! bitwise_not bitwise_not! bitwise_or bitwise_or!
+         bitwise_xor bitwise_xor!].each do |name|
+        refute definition(target, "String").methods.key?(name), "#{target} String##{name}"
+      end
+      refute definition(target, "RubyVM::InstructionSequence").methods.key?(:node_id), "#{target} ISeq#node_id"
+      refute definition(target, "RubyVM::InstructionSequence").methods.key?(:source_hash), "#{target} ISeq#source_hash"
+      %i[max_compile_time_ns max_compile_time_ns= total_compile_time_ns].each do |name|
+        refute definition(target, "RubyVM::YJIT", singleton: true).methods.key?(name), "#{target} YJIT.#{name}"
+      end
+
+      %w[AbstractMethodError Thread::Monitor Thread::Monitor::ConditionVariable Monitor Ruby::SourceRange].each do |decl|
+        error = assert_raises(RuntimeError) { definition(target, decl) }
+        assert_match(/Unknown name for build_instance: ::#{Regexp.escape(decl)}/, error.message)
+      end
+      refute self.class.builders.fetch(target).env.type_alias_decls.key?(RBS::TypeName.parse("::Dir::entry_type"))
+
+      %i[find_index index rindex].each do |name|
+        method_types(target, "Array", name).each do |type|
+          refute type.type.optional_keywords.key?(:offset), "#{target} Array##{name} offset:"
+        end
+      end
+
+      dir_mkdir = method_types(target, "Dir", :mkdir, singleton: true)
+      assert_equal ["(::path dirname, ?::int permissions) -> 0"], dir_mkdir.map(&:to_s)
+
+      %i[delete rmdir unlink].each do |name|
+        method_types(target, "Dir", name, singleton: true).each do |type|
+          refute type.type.optional_keywords.key?(:parents), "#{target} Dir.#{name} parents:"
+          refute type.type.optional_keywords.key?(:ignore_non_empty), "#{target} Dir.#{name} ignore_non_empty:"
+        end
+      end
+
+      %i[unlink delete].each do |name|
+        method_types(target, "File", name, singleton: true).each do |type|
+          refute type.type.optional_keywords.key?(:recursive), "#{target} File.#{name} recursive:"
+        end
+      end
+
+      method_types(target, "GC::Profiler", :raw_data, singleton: true).each do |type|
+        assert_empty type.type.optional_keywords.keys
+      end
+
+      method_types(target, "GC", :start, singleton: true).each do |type|
+        refute type.type.optional_keywords.key?(:global)
+      end
+      method_types(target, "GC", :garbage_collect).each do |type|
+        refute type.type.optional_keywords.key?(:global)
+      end
+      method_types(target, "GC", :stat, singleton: true).each do |type|
+        refute type.type.required_keywords.key?(:process)
+        refute type.type.optional_keywords.key?(:process)
+      end
+
+      method_defined_types = method_types(target, "Module", :method_defined?)
+      assert_equal 1, method_defined_types.length
+      assert_equal 1, method_defined_types.first.type.optional_positionals.length
+
+      assert_equal :private, definition(target, "Ractor").methods.fetch(:receive).accessibility
+      %i[receive recv].each do |name|
+        method_types(target, "Ractor", name).each { |type| refute type.type.optional_keywords.key?(:timeout) }
+        method_types(target, "Ractor", name, singleton: true).each { |type| refute type.type.optional_keywords.key?(:timeout) }
+      end
+      assert_equal ["(?) -> ::Array[untyped]"], method_types(target, "Ractor", :select, singleton: true).map(&:to_s)
+      method_types(target, "Ractor::Port", :receive).each { |type| refute type.type.required_keywords.key?(:timeout) }
+
+      assert_equal ["(::String::selector source, ::string replacement) -> ::String"], method_types(target, "String", :tr).map(&:to_s)
+      assert_equal ["(::String::selector source, ::string replacement) -> self?"], method_types(target, "String", :tr!).map(&:to_s)
+
+      io_buffer = definition(target, "IO::Buffer")
+      %i[external? internal? mapped? private? shared? resize transfer free].each do |name|
+        assert io_buffer.methods.key?(name), "#{target} IO::Buffer##{name}"
+      end
+      %i[advance bit_count source].each do |name|
+        refute io_buffer.methods.key?(name), "#{target} IO::Buffer##{name}"
+      end
+      assert_equal ["(?::Integer? offset, ?::Integer? length) -> ::IO::Buffer"], method_types(target, "IO::Buffer", :slice).map(&:to_s)
+      %w[IO::Buffer::Storage IO::Buffer::Slice].each do |decl|
+        error = assert_raises(RuntimeError) { definition(target, decl) }
+        assert_match(/Unknown name for build_instance: ::#{Regexp.escape(decl)}/, error.message)
+      end
+
+      class_init = method_types(target, "Class", :initialize)
+      assert_equal 1, class_init.length
+      assert_equal ["::Class superclass"], class_init.first.type.optional_positionals.map(&:to_s)
+
+      [["Hash", :ruby2_keywords_hash, true], ["Hash", :ruby2_keywords_hash?, true],
+       ["Module", :ruby2_keywords, false], ["Proc", :ruby2_keywords, false]].each do |owner, name, singleton|
+        annotations = definition(target, owner, singleton: singleton).methods.fetch(name).annotations.map(&:string)
+        refute_includes annotations, "deprecated", "#{target} #{owner} #{name}"
+      end
+    end
+  end
+
   private
 
   def definition(target, owner, singleton: false)
