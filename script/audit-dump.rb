@@ -6,8 +6,10 @@
 #
 #   bundle exec ruby script/audit-dump.rb build/data/3.4/core > audit-3.4.json
 #
-# The dump is a reflection aid for the coverage review (ADR-8). It records
-# names, visibility, ancestors, and parameter shapes; it does not record types.
+# The dump is an aid for the coverage review (ADR-8). For classes and modules
+# it records names, visibility, ancestors, and parameter shapes, not types.
+# Type aliases and interfaces have no runtime counterpart, so it records their
+# full text for script/audit-diff.rb to compare between signature versions.
 
 require "json"
 require "pathname"
@@ -69,8 +71,15 @@ aliases = env.class_alias_decls.to_h do |name, entry|
   [name.to_s, env.normalize_module_name(entry.decl.old_name).to_s]
 end
 
+interfaces = env.interface_decls.to_h do |name, entry|
+  methods = entry.decl.members.grep(RBS::AST::Members::MethodDefinition)
+  [name.to_s, methods.to_h { |method| [method.name.to_s, method.overloads.map { |overload| overload.method_type.to_s }] }.sort.to_h]
+end
+
 puts JSON.pretty_generate(
   "rbs_version" => RBS::VERSION,
+  "type_aliases" => env.type_alias_decls.to_h { |name, entry| [name.to_s, entry.decl.type.to_s] }.sort.to_h,
+  "interfaces" => interfaces.sort.to_h,
   "modules" => modules,
   "aliases" => aliases.sort.to_h,
   "constants" => env.constant_decls.keys.map(&:to_s).sort,

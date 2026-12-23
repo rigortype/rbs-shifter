@@ -9,12 +9,15 @@
 #
 # Findings are candidates for the coverage review (ADR-8), not shift rules.
 # Subtract the findings of the Source Ruby against the unshifted Source RBS to
-# separate target differences from upstream inaccuracies:
+# separate target differences from upstream inaccuracies. Only an identical
+# finding is subtracted, so a mismatch that differs in detail stays visible:
 #
 #   ruby script/audit-runtime.rb --subtract findings-source.jsonl audit-3.4.json
 #
 # Reflection cannot see the parameters of methods implemented in C with a
-# variable arity, return types, or behaviour. Review those against NEWS.
+# variable arity, return types, behaviour, type aliases, or interfaces. It also
+# skips constants that are still autoloaded. Review those with
+# script/audit-diff.rb and against every section of NEWS.
 
 require "json"
 
@@ -24,7 +27,7 @@ Warning[:deprecated] = false
 subtract = []
 if ARGV.first == "--subtract"
   ARGV.shift
-  subtract = File.readlines(ARGV.shift).map { |line| JSON.parse(line).reject { |key, _| key == "note" } }
+  subtract = File.readlines(ARGV.shift).map { |line| JSON.parse(line) }
 end
 dump = JSON.parse(File.read(ARGV.fetch(0) { abort "usage: audit-runtime.rb [--subtract FINDINGS] DUMP" }))
 
@@ -122,7 +125,7 @@ modules.each do |name, entry|
     report.call("superclass", name, nil, "signature #{expected.inspect}, runtime #{actual.inspect}") unless actual == expected
   end
   {
-    "included" => value.include?(Kernel) || value.is_a?(Module) ? value.ancestors - [value] : [],
+    "included" => value.ancestors - [value],
     "extended" => value.singleton_class.ancestors
   }.each do |relation, ancestors|
     entry.fetch(relation).each do |mixin|
@@ -208,7 +211,7 @@ end
 
 known = subtract.map { |finding| finding.sort.to_h }
 findings.uniq.each do |finding|
-  next if known.include?(finding.reject { |key, _| key == "note" }.sort.to_h)
+  next if known.include?(finding.sort.to_h)
 
   puts JSON.generate(finding)
 end
