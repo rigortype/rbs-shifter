@@ -262,8 +262,70 @@ class RuntimeChecks
       "process.status.rshift.before_4.0" => -> {
         status = exited_status.call
         assert((status >> 8) == status.exitstatus, "Process::Status#>> differs")
-      }
+      },
+      "object_space._id2ref.before_4.1" => -> {
+        obj = Object.new
+        assert(ObjectSpace._id2ref(obj.object_id).equal?(obj), "ObjectSpace._id2ref did not return original object")
+      },
+      "integer.bit_count.before_4.1" => -> { absent(1, :bit_count) },
+      "range.clamp.before_4.1" => -> { absent(1..5, :clamp) },
+      "dir.self.scan.before_4.1" => -> { absent(Dir, :scan) },
+      "dir.scan.before_4.1" => -> { assert(!Dir.method_defined?(:scan) && !Dir.private_method_defined?(:scan), "Dir unexpectedly defines #scan") },
+      "enumerator.lazy.tap_each.before_4.1" => -> { absent([].lazy, :tap_each) },
+      "gc.profiler.configure.before_4.1" => -> { absent(GC::Profiler, :configure) },
+      "env.fetch_values.before_4.1" => -> { absent(ENV, :fetch_values) },
+      "kernel.autoload_relative.before_4.1" => -> { absent(Kernel, :autoload_relative) },
+      "module.autoload_relative.before_4.1" => -> { absent(Module.new, :autoload_relative) },
+      "module.descendants.before_4.1" => -> { absent(Module.new, :descendants) },
+      "match_data.integer_at.before_4.1" => -> { absent(/a/.match("a"), :integer_at) },
+      "method.source_range.before_4.1" => -> { absent("".method(:size), :source_range) },
+      "unbound_method.source_range.before_4.1" => -> { absent(String.instance_method(:size), :source_range) },
+      "proc.source_range.before_4.1" => -> { absent(-> {}, :source_range) },
+      "proc.refined.before_4.1" => -> { absent(-> {}, :refined) },
+      "thread.backtrace.location.source_range.before_4.1" => -> { absent(locations.first, :source_range) },
+      "ractor.alive?.before_4.1" => -> { assert(!Ractor.method_defined?(:alive?) && !Ractor.private_method_defined?(:alive?), "Ractor unexpectedly defines #alive?") },
+      "ruby_vm.iseq.node_id.before_4.1" => -> { absent(RubyVM::InstructionSequence.compile("1"), :node_id) },
+      "ruby_vm.iseq.source_hash.before_4.1" => -> { absent(RubyVM::InstructionSequence.compile("1"), :source_hash) },
+      "ruby_vm.yjit.max_compile_time_ns.before_4.1" => -> {
+        absent(RubyVM::YJIT, :max_compile_time_ns) if defined?(RubyVM::YJIT)
+      },
+      "ruby_vm.yjit.max_compile_time_ns=.before_4.1" => -> {
+        absent(RubyVM::YJIT, :max_compile_time_ns=) if defined?(RubyVM::YJIT)
+      },
+      "ruby_vm.yjit.total_compile_time_ns.before_4.1" => -> {
+        absent(RubyVM::YJIT, :total_compile_time_ns) if defined?(RubyVM::YJIT)
+      },
+      "errors.abstract_method_error.before_4.1" => -> {
+        assert(!Object.const_defined?(:AbstractMethodError), "AbstractMethodError unexpectedly defined")
+      },
+      "array.find_index.offset.before_4.1" => -> { rejects(ArgumentError) { [1, 2].find_index(1, offset: 0) } },
+      "array.rindex.offset.before_4.1" => -> { rejects(ArgumentError) { [1, 2].rindex(1, offset: 0) } },
+      "dir.mkdir.keywords.before_4.1" => -> { rejects(TypeError) { Dir.mkdir("/tmp/rbs-shifter-nonexistent", parents: false) } },
+      "dir.delete.keywords.before_4.1" => -> {
+        %i[delete rmdir unlink].each do |name|
+          rejects(ArgumentError) { Dir.public_send(name, "/tmp/rbs-shifter-nonexistent", parents: false) }
+        end
+      },
+      "file.unlink.recursive.before_4.1" => -> { rejects(TypeError) { File.unlink("/tmp/rbs-shifter-nonexistent", recursive: false) } },
+      "gc.profiler.raw_data.options.before_4.1" => -> { rejects(ArgumentError) { GC::Profiler.raw_data(limit: 1) } },
+      "gc.start.global.before_4.1" => -> { rejects(ArgumentError) { GC.start(global: false) } },
+      "gc.garbage_collect.global.before_4.1" => -> { rejects(ArgumentError) { Class.new { include GC }.new.__send__(:garbage_collect, global: false) } },
+      "gc.stat.process.before_4.1" => -> { rejects(ArgumentError) { GC.stat(:count, process: false) } },
+      "module.method_defined?.include_all.before_4.1" => -> { rejects(ArgumentError) { String.method_defined?(:size, true, true) } },
+      "ractor.receive.timeout.before_4.1" => -> { assert(Ractor.instance_method(:receive).arity == 0, "Ractor#receive arity differs") },
+      "ractor.self.receive.timeout.before_4.1" => -> { rejects(ArgumentError) { Ractor.receive(timeout: 0) } },
+      "ractor.self.select.timeout.before_4.1" => -> { rejects(ArgumentError) { Ractor.select(timeout: 0) } },
+      "ractor.port.receive.timeout.before_4.1" => -> {
+        assert(!Ractor.const_defined?(:Port), "Ractor::Port unexpectedly defined")
+      },
+      "string.tr.hash.before_4.1" => -> { rejects(ArgumentError) { "abc".tr({ "a" => "b" }) } },
+      "string.tr!.hash.before_4.1" => -> { rejects(ArgumentError) { (+"abc").tr!({ "a" => "b" }) } }
     }
+    %i[bit_clear bit_count bit_flip bit_get bit_index bit_put bit_set bit_set?
+       bitwise_and bitwise_and! bitwise_not bitwise_not! bitwise_or bitwise_or!
+       bitwise_xor bitwise_xor!].each do |name|
+      checks["string.#{name}.before_4.1"] = -> { absent("", name) }
+    end
     { "strip" => "value", "lstrip" => "value \t", "rstrip" => " \tvalue" }.each do |name, expected|
       [false, true].each do |bang|
         method = "#{name}#{bang ? '!' : ''}"
