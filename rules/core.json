@@ -13,12 +13,8 @@
     }
   },
   "unresolved": [
-    "The initial rules cover selected documented API differences only; the full Source RBS 4.4.0 core audit against each exact Target Ruby is incomplete.",
-    "Review core signature changes in Source RBS 4.4.0 against both Target Rubies, including signatures removed upstream for APIs that Ruby 4.0 dropped.",
-    "Set and Pathname promotion to core, their cross-references, and earlier stdlib availability require review before publication.",
-    "Ractor redesign, Fiber scheduler hooks, Range semantics, RubyVM APIs, and other unreviewed Ruby 3.4/4.0 differences require target-specific rules or evidence that no shift is needed.",
-    "Time xmlschema and iso8601 core versus stdlib availability has not been independently validated for each target.",
-    "Actual CRuby 3.3.14 and 3.4.13 runtime validation and Rigor integration on the supported platform remain outstanding."
+    "Consumer validation fails on both targets: Rigor 0.4.7 cannot build Enumerator::Lazy with Source RBS 4.4.0 because its core overlay redeclares Enumerator::Lazy#collect. Rerun script/check-consumer.rb with a Rigor release that supports RBS 4.4.0.",
+    "A human reviewer has not approved docs/coverage-review.md, including keeping File::Stat#birthtime, leaving bundled RubyGems differences unshifted, and keeping APIs promoted from standard libraries in core (ADR-28)."
   ],
   "rules": [
     {
@@ -488,6 +484,9 @@
       "action": "remove_member",
       "before": "def bit_count: () -> Integer\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Integer.html",
+        "https://docs.ruby-lang.org/en/3.4/Integer.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/integer.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/integer.rbs"
       ]
@@ -503,6 +502,9 @@
       "action": "remove_member",
       "before": "def clamp: [T] (T? min, T? max) -> Range[E | T]\n         | [T] (range[T?] range) -> Range[E | T]\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Range.html",
+        "https://docs.ruby-lang.org/en/3.4/Range.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/range.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/range.rbs"
       ]
@@ -518,6 +520,9 @@
       "action": "remove_member",
       "before": "def self.scan: (path dirname, ?encoding: encoding?) -> Array[[ String, entry_type ]]\n             | (path dirname, ?encoding: encoding?) { (String entry_name, entry_type entry_type) -> void } -> nil\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Dir.html",
+        "https://docs.ruby-lang.org/en/3.4/Dir.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/dir.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/dir.rbs"
       ]
@@ -533,6 +538,9 @@
       "action": "remove_member",
       "before": "def scan: () -> Array[[ String, entry_type ]]\n        | () { (String entry_name, entry_type entry_type) -> void } -> nil\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Dir.html",
+        "https://docs.ruby-lang.org/en/3.4/Dir.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/dir.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/dir.rbs"
       ]
@@ -548,6 +556,9 @@
       "action": "remove_member",
       "before": "def tap_each: () { (E item) -> void } -> Enumerator::Lazy[E]\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Enumerator/Lazy.html",
+        "https://docs.ruby-lang.org/en/3.4/Enumerator/Lazy.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/enumerator.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/enumerator.rbs"
       ]
@@ -563,6 +574,9 @@
       "action": "remove_member",
       "before": "def self.configure: (?max_records: int?) -> nil\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/GC/Profiler.html",
+        "https://github.com/ruby/ruby/blob/v3_4_13/gc.c",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
       ]
@@ -578,6 +592,9 @@
       "action": "remove_member",
       "before": "%a{annotate:rdoc:copy:ENV.fetch_values}\ndef fetch_values: (*String names) -> ::Array[String]\n                | [X] (*String names) { (String name) -> X } -> ::Array[String | X]\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/ENV.html",
+        "https://docs.ruby-lang.org/en/3.4/ENV.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/rbs/unnamed/env_class.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/rbs/unnamed/env_class.rbs"
       ]
@@ -593,6 +610,9 @@
       "action": "remove_member",
       "before": "def self?.autoload_relative: (interned const, path filename) -> nil\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Kernel.html",
+        "https://docs.ruby-lang.org/en/3.4/Kernel.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/kernel.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/kernel.rbs"
       ]
@@ -608,6 +628,9 @@
       "action": "remove_member",
       "before": "def autoload_relative: (interned constant, path filename) -> nil\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Module.html",
+        "https://docs.ruby-lang.org/en/3.4/Module.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/module.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/module.rbs"
       ]
@@ -623,6 +646,9 @@
       "action": "remove_member",
       "before": "def descendants: () -> Array[Module]\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Module.html",
+        "https://docs.ruby-lang.org/en/3.4/Module.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/module.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/module.rbs"
       ]
@@ -638,6 +664,9 @@
       "action": "remove_member",
       "before": "def integer_at: (Integer | String | Symbol backref, ?int radix) -> Integer?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/MatchData.html",
+        "https://docs.ruby-lang.org/en/3.4/MatchData.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/match_data.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/match_data.rbs"
       ]
@@ -653,6 +682,9 @@
       "action": "remove_member",
       "before": "def source_range: () -> Ruby::SourceRange?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Method.html",
+        "https://docs.ruby-lang.org/en/3.4/Method.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/method.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/method.rbs"
       ]
@@ -668,6 +700,9 @@
       "action": "remove_member",
       "before": "def source_range: () -> Ruby::SourceRange?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/UnboundMethod.html",
+        "https://docs.ruby-lang.org/en/3.4/UnboundMethod.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/unbound_method.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/unbound_method.rbs"
       ]
@@ -683,6 +718,9 @@
       "action": "remove_member",
       "before": "def source_range: () -> Ruby::SourceRange?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Proc.html",
+        "https://docs.ruby-lang.org/en/3.4/Proc.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/proc.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/proc.rbs"
       ]
@@ -698,6 +736,9 @@
       "action": "remove_member",
       "before": "def refined: (*Module modules) -> Proc\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Proc.html",
+        "https://docs.ruby-lang.org/en/3.4/Proc.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/proc.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/proc.rbs"
       ]
@@ -713,6 +754,9 @@
       "action": "remove_member",
       "before": "def source_range: () -> Ruby::SourceRange\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Thread/Backtrace/Location.html",
+        "https://docs.ruby-lang.org/en/3.4/Thread/Backtrace/Location.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
       ]
@@ -728,6 +772,9 @@
       "action": "remove_member",
       "before": "def alive?: () -> bool\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
       ]
@@ -743,6 +790,9 @@
       "action": "remove_member",
       "before": "def node_id: () -> Integer\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/RubyVM/InstructionSequence.html",
+        "https://docs.ruby-lang.org/en/3.4/RubyVM/InstructionSequence.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
       ]
@@ -758,6 +808,9 @@
       "action": "remove_member",
       "before": "def source_hash: () -> Integer?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/RubyVM/InstructionSequence.html",
+        "https://docs.ruby-lang.org/en/3.4/RubyVM/InstructionSequence.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
       ]
@@ -773,6 +826,9 @@
       "action": "remove_member",
       "before": "def self.max_compile_time_ns: () -> Integer\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/RubyVM/YJIT.html",
+        "https://docs.ruby-lang.org/en/3.4/RubyVM/YJIT.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
       ]
@@ -788,6 +844,9 @@
       "action": "remove_member",
       "before": "def self.max_compile_time_ns=: (int max_compile_time_ns) -> int\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/RubyVM/YJIT.html",
+        "https://docs.ruby-lang.org/en/3.4/RubyVM/YJIT.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
       ]
@@ -803,6 +862,9 @@
       "action": "remove_member",
       "before": "def self.total_compile_time_ns: () -> Integer\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/RubyVM/YJIT.html",
+        "https://docs.ruby-lang.org/en/3.4/RubyVM/YJIT.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
       ]
@@ -818,6 +880,9 @@
       "action": "remove_member",
       "before": "def bit_clear: (int offset, ?lsb_first: bool) -> self\n             | (int offset, int length, ?lsb_first: bool) -> self\n             | (Range[int?] range, ?lsb_first: bool) -> self\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -833,6 +898,9 @@
       "action": "remove_member",
       "before": "def bit_count: (?lsb_first: bool) -> Integer\n             | (int offset, int length, ?lsb_first: bool) -> Integer\n             | (Range[int?] range, ?lsb_first: bool) -> Integer\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -848,6 +916,9 @@
       "action": "remove_member",
       "before": "def bit_flip: (int offset, ?lsb_first: bool) -> self\n            | (int offset, int length, ?lsb_first: bool) -> self\n            | (Range[int?] range, ?lsb_first: bool) -> self\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -863,6 +934,9 @@
       "action": "remove_member",
       "before": "def bit_get: (int offset, ?lsb_first: bool) -> Integer?\n           | (int offset, int length, ?lsb_first: bool) -> Integer?\n           | (Range[int?] range, ?lsb_first: bool) -> Integer?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -878,6 +952,9 @@
       "action": "remove_member",
       "before": "def bit_index: (int bit, ?int offset, ?lsb_first: bool) -> Integer?\n             | (int bit, int offset, int length, ?lsb_first: bool) -> Integer?\n             | (int bit, Range[int?] range, ?lsb_first: bool) -> Integer?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -893,6 +970,9 @@
       "action": "remove_member",
       "before": "def bit_put: (int offset, int value, ?lsb_first: bool) -> self\n           | (int offset, int length, int value, ?lsb_first: bool) -> self\n           | (Range[int?] range, int value, ?lsb_first: bool) -> self\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -908,6 +988,9 @@
       "action": "remove_member",
       "before": "def bit_set: (int offset, ?lsb_first: bool) -> self\n           | (int offset, int length, ?lsb_first: bool) -> self\n           | (Range[int?] range, ?lsb_first: bool) -> self\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -923,6 +1006,9 @@
       "action": "remove_member",
       "before": "def bit_set?: (int offset, ?lsb_first: bool) -> bool?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -938,6 +1024,9 @@
       "action": "remove_member",
       "before": "def bitwise_and: (string other) -> String\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -953,6 +1042,9 @@
       "action": "remove_member",
       "before": "def bitwise_and!: (string other) -> self\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -968,6 +1060,9 @@
       "action": "remove_member",
       "before": "def bitwise_not: () -> String\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -983,6 +1078,9 @@
       "action": "remove_member",
       "before": "def bitwise_not!: () -> self\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -998,6 +1096,9 @@
       "action": "remove_member",
       "before": "def bitwise_or: (string other) -> String\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -1013,6 +1114,9 @@
       "action": "remove_member",
       "before": "def bitwise_or!: (string other) -> self\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -1028,6 +1132,9 @@
       "action": "remove_member",
       "before": "def bitwise_xor: (string other) -> String\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -1043,6 +1150,9 @@
       "action": "remove_member",
       "before": "def bitwise_xor!: (string other) -> self\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -1058,6 +1168,7 @@
       "action": "remove_declaration",
       "before": "class AbstractMethodError < ScriptError\nend\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/errors.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/errors.rbs"
       ]
@@ -1074,6 +1185,9 @@
       "before": "def find_index: (untyped object, ?offset: int) -> Integer?\n              | (?offset: int) { (E element) -> boolish } -> Integer?\n              | (?offset: int) -> Enumerator[E, Integer?]\n",
       "after": "def find_index: (untyped object) -> Integer?\n              | () { (E element) -> boolish } -> Integer?\n              | () -> Enumerator[E, Integer?]\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Array.html",
+        "https://docs.ruby-lang.org/en/3.4/Array.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/array.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/array.rbs"
       ]
@@ -1090,6 +1204,9 @@
       "before": "def rindex: (untyped object, ?offset: int) -> Integer?\n          | (?offset: int) { (E element) -> boolish } -> Integer?\n          | (?offset: int) -> Enumerator[E, Integer?]\n",
       "after": "def rindex: (untyped object) -> Integer?\n          | () { (E element) -> boolish } -> Integer?\n          | () -> Enumerator[E, Integer?]\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Array.html",
+        "https://docs.ruby-lang.org/en/3.4/Array.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/array.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/array.rbs"
       ]
@@ -1106,6 +1223,9 @@
       "before": "def self.mkdir: (path dirname, ?int? permissions, ?perm: int?, ?parents: bool) -> 0\n",
       "after": "def self.mkdir: (path dirname, ?int permissions) -> 0\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Dir.html",
+        "https://docs.ruby-lang.org/en/3.4/Dir.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/dir.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/dir.rbs"
       ]
@@ -1122,6 +1242,9 @@
       "before": "def self.delete: (path dirname, ?parents: bool, ?ignore_non_empty: bool | :parents) -> 0\n",
       "after": "def self.delete: (path dirname) -> 0\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Dir.html",
+        "https://docs.ruby-lang.org/en/3.4/Dir.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/dir.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/dir.rbs"
       ]
@@ -1138,6 +1261,9 @@
       "before": "def self.unlink: (*path file_name, ?recursive: bool) -> Integer\n",
       "after": "def self.unlink: (*path file_name) -> Integer\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/File.html",
+        "https://docs.ruby-lang.org/en/3.4/File.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/file.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/file.rbs"
       ]
@@ -1154,6 +1280,9 @@
       "before": "def self.raw_data: (?limit: int?, ?since: int?) -> Array[Hash[Symbol, untyped]]?\n",
       "after": "def self.raw_data: () -> Array[Hash[Symbol, untyped]]?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/GC/Profiler.html",
+        "https://github.com/ruby/ruby/blob/v3_4_13/gc.c",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
       ]
@@ -1170,6 +1299,9 @@
       "before": "def self.start: (?immediate_sweep: boolish, ?immediate_mark: boolish, ?full_mark: boolish, ?global: boolish) -> nil\n",
       "after": "def self.start: (?immediate_sweep: boolish, ?immediate_mark: boolish, ?full_mark: boolish) -> nil\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/GC.html",
+        "https://docs.ruby-lang.org/en/3.4/GC.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
       ]
@@ -1186,6 +1318,9 @@
       "before": "def garbage_collect: (?immediate_sweep: boolish immediate_sweep, ?immediate_mark: boolish immediate_mark, ?full_mark: boolish full_mark, ?global: boolish global) -> nil\n",
       "after": "def garbage_collect: (?immediate_sweep: boolish immediate_sweep, ?immediate_mark: boolish immediate_mark, ?full_mark: boolish full_mark) -> nil\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/GC.html",
+        "https://docs.ruby-lang.org/en/3.4/GC.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
       ]
@@ -1202,6 +1337,9 @@
       "before": "def self.stat: (?Hash[Symbol, untyped]? hash) -> Hash[Symbol, untyped]\n             | (Symbol key) -> Integer\n             | (?Hash[Symbol, untyped]? hash, process: boolish) -> Hash[Symbol, untyped]\n             | (Symbol key, process: boolish) -> Integer\n",
       "after": "def self.stat: (?Hash[Symbol, untyped]? hash) -> Hash[Symbol, untyped]\n             | (Symbol key) -> Integer\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/GC.html",
+        "https://docs.ruby-lang.org/en/3.4/GC.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
       ]
@@ -1218,6 +1356,9 @@
       "before": "def method_defined?: (interned name, ?boolish inherit, ?boolish include_all) -> bool\n",
       "after": "def method_defined?: (interned name, ?boolish inherit) -> bool\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Module.html",
+        "https://docs.ruby-lang.org/en/3.4/Module.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/module.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/module.rbs"
       ]
@@ -1234,6 +1375,9 @@
       "before": "def receive: (?timeout: Time::_Timeout?) -> untyped\n",
       "after": "def receive: () -> untyped\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
       ]
@@ -1250,38 +1394,9 @@
       "before": "def self.receive: (?timeout: Time::_Timeout?) -> untyped\n",
       "after": "def self.receive: () -> untyped\n",
       "evidence": [
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
-        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
-      ]
-    },
-    {
-      "id": "ractor.self.select.timeout.before_4.1",
-      "targets": [
-        "3.3",
-        "3.4"
-      ],
-      "file": "ractor.rbs",
-      "declaration": "::Ractor",
-      "action": "replace_member",
-      "before": "def self.select: (*Ractor | Port[untyped] ports) -> [ Ractor | Port[untyped], untyped ]\n               | (*Ractor | Port[untyped] ports, timeout: Time::_Timeout?) -> [ Ractor | Port[untyped], untyped ]?\n",
-      "after": "def self.select: (?) -> Array[untyped]\n",
-      "evidence": [
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
-        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
-      ]
-    },
-    {
-      "id": "ractor.port.receive.timeout.before_4.1",
-      "targets": [
-        "3.3",
-        "3.4"
-      ],
-      "file": "ractor.rbs",
-      "declaration": "::Ractor::Port",
-      "action": "replace_member",
-      "before": "def receive: () -> T\n           | (timeout: Time::_Timeout?) -> T?\n",
-      "after": "def receive: () -> T\n",
-      "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
       ]
@@ -1298,6 +1413,9 @@
       "before": "def tr: (selector source, string replacement) -> String\n      | (Hash[string, string] pairs) -> String\n",
       "after": "def tr: (selector source, string replacement) -> String\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -1314,6 +1432,9 @@
       "before": "def tr!: (selector source, string replacement) -> self?\n       | (Hash[string, string] pairs) -> self?\n",
       "after": "def tr!: (selector source, string replacement) -> self?\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/String.html",
+        "https://docs.ruby-lang.org/en/3.4/String.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
       ]
@@ -1347,6 +1468,9 @@
       "action": "remove_declaration",
       "before": "# <!-- rdoc-file=thread_sync.rb -->\n# Use the Monitor class when you want to have a lock object for blocks with\n# mutual exclusion.\n#\n#     lock = Monitor.new\n#     lock.synchronize do\n#       # exclusive access\n#     end\n#\n# Contrary to Mutex, Monitor is reentrant:\n#\n#     lock = Monitor.new\n#     lock.synchronize do\n#       lock.synchronize do\n#         # exclusive access\n#       end\n#     end\n#\nclass Thread::Monitor\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - enter -> nil\n  # -->\n  # Enters exclusive section.\n  #\n  def enter: () -> nil\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - exit -> nil\n  # -->\n  # Leaves exclusive section.\n  #\n  def exit: () -> nil\n\n  def mon_check_owner: () -> nil\n\n  def mon_locked?: () -> bool\n\n  def mon_owned?: () -> bool\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - new_cond()\n  # -->\n  # Creates a new Monitor::ConditionVariable associated with the Monitor object.\n  #\n  def new_cond: () -> Thread::Monitor::ConditionVariable\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - synchronize { } -> result of the block\n  # -->\n  # Enters exclusive section and executes the block.  Leaves the exclusive section\n  # automatically when the block exits.  See example under `MonitorMixin`.\n  #\n  def synchronize: [T] () { () -> T } -> T\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - try_enter -> true or false\n  # -->\n  # Attempts to enter exclusive section.  Returns `false` if lock fails.\n  #\n  def try_enter: () -> bool\n\n  def wait_for_cond: (Thread::ConditionVariable, Numeric? timeout) -> bool\nend\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Monitor.html",
+        "https://docs.ruby-lang.org/en/3.4/Monitor.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
       ]
@@ -1362,6 +1486,9 @@
       "action": "remove_declaration",
       "before": "# <!-- rdoc-file=thread_sync.rb -->\n# Condition variables, allow to suspend the current thread while in the middle\n# of a critical section until a condition is met, such as a resource being\n# available.\n#\n#     Example:\n#\n#       monitor = Thread::Monitor.new\n#\n#       resource_available = false\n#       condvar = monitor.new_cond\n#\n#       a1 = Thread.new {\n#         # Thread 'a1' waits for the resource to become available and consumes\n#         # the resource.\n#         monitor.synchronize {\n#           condvar.wait_until { resource_available }\n#           # After the loop, 'resource_available' is guaranteed to be true.\n#\n#           resource_available = false\n#           puts \"a1 consumed the resource\"\n#         }\n#       }\n#\n#       a2 = Thread.new {\n#         # Thread 'a2' behaves like 'a1'.\n#         monitor.synchronize {\n#           condvar.wait_until { resource_available }\n#           resource_available = false\n#           puts \"a2 consumed the resource\"\n#         }\n#       }\n#\n#       b = Thread.new {\n#         # Thread 'b' periodically makes the resource available.\n#         loop {\n#           monitor.synchronize {\n#             resource_available = true\n#\n#             # Notify one waiting thread if any.  It is possible that neither\n#             # 'a1' nor 'a2 is waiting on 'condvar' at this moment.  That's OK.\n#             condvar.signal\n#           }\n#           sleep 1\n#         }\n#       }\n#\n#       # Eventually both 'a1' and 'a2' will have their resources, albeit in an\n#       # unspecified order.\n#       [a1, a2].each {|th| th.join}\n#\nclass Thread::Monitor::ConditionVariable\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - broadcast()\n  # -->\n  # Wakes up all threads waiting for this lock.\n  #\n  def broadcast: () -> Thread::ConditionVariable\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - signal()\n  # -->\n  # Wakes up the first thread in line waiting for this lock.\n  #\n  def signal: () -> Thread::ConditionVariable\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - wait(timeout = nil)\n  # -->\n  # Releases the lock held in the associated monitor and waits; reacquires the\n  # lock on wakeup.\n  #\n  # If `timeout` is given, this method returns after `timeout` seconds passed,\n  # even if no other thread doesn't signal.\n  #\n  def wait: (?Numeric? timeout) -> bool\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - wait_until() { || ... }\n  # -->\n  # Calls wait repeatedly until the given block yields a truthy value.\n  #\n  def wait_until: () { () -> boolish } -> nil\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - wait_while() { || ... }\n  # -->\n  # Calls wait repeatedly while the given block yields a truthy value.\n  #\n  def wait_while: () { () -> boolish } -> nil\n\n  private\n\n  def initialize: (Thread::Monitor monitor) -> void\nend\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/MonitorMixin/ConditionVariable.html",
+        "https://docs.ruby-lang.org/en/3.4/MonitorMixin/ConditionVariable.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
       ]
@@ -1377,23 +1504,11 @@
       "action": "remove_declaration",
       "before": "class Monitor = Thread::Monitor\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Monitor.html",
+        "https://docs.ruby-lang.org/en/3.4/Monitor.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
-      ]
-    },
-    {
-      "id": "ruby.source_range.before_4.1",
-      "targets": [
-        "3.3",
-        "3.4"
-      ],
-      "file": "ruby.rbs",
-      "declaration": "::Ruby::SourceRange",
-      "action": "remove_declaration",
-      "before": "# <!-- rdoc-file=proc.c -->\n# An object representing a range of Ruby source code.\n#\n# Source ranges are returned by Proc#source_range, Method#source_range, and\n# UnboundMethod#source_range, as well as\n# Thread::Backtrace::Location#source_range. They include the source path,\n# absolute path when available, start line, start byte column, end line, and end\n# byte column.\n#\n# The primary purpose of this class is to implement <code>Prism.find</code>\n# precisely and cleanly on all Ruby implementations, in a way which does not\n# depend on implementation details like `node_id`. For that we need the\n# start/end line/column and the absolute_path, which is exactly what this class\n# provides.\n#\n# The user of <code>Prism.find</code> can then tweak the result as desired to,\n# for example, include heredocs as mentioned in Ruby::SourceRange#end_line. Or\n# for Proc#source_range to include the method to which the block is passed.\n#\n# Note that the returned source range is not always an evaluable fragment by\n# itself, notably because heredocs can go beyond the `end` of the method and for\n# blocks because the range starts at `{`/`do`.\n#\nclass SourceRange\n  # <!--\n  #   rdoc-file=proc.c\n  #   - source_range.absolute_path  -> String or nil\n  # -->\n  # Returns the absolute source path for the callable associated with this source\n  # range, or `nil` if the source has no absolute path, such as eval'd code.\n  #\n  def absolute_path: () -> String?\n\n  # <!--\n  #   rdoc-file=proc.c\n  #   - source_range.end_column  -> Integer\n  # -->\n  # Returns the 0-indexed byte column where this source range ends.\n  #\n  # Note that this does not include a potential heredoc that spans beyond the\n  # callable's end, for example:\n  #\n  #     proc { <<~HEREDOC }.source_range.end_column # => 19\n  #       heredoc\n  #       contents\n  #     HEREDOC\n  #\n  # To get the location of the final HEREDOC you can use\n  # +Prism.find(Proc|Method|UnboundMethod)+ and then compute the maximum end_line\n  # and end_column.\n  #\n  def end_column: () -> Integer\n\n  # <!--\n  #   rdoc-file=proc.c\n  #   - source_range.end_line  -> Integer\n  # -->\n  # Returns the 1-indexed line number where this source range ends.\n  #\n  # Note that this does not include a potential heredoc that spans beyond the\n  # callable's end, for example:\n  #\n  #     proc { <<~HEREDOC }.source_range.end_line # => 1\n  #       heredoc\n  #       contents\n  #     HEREDOC\n  #\n  # To get the location of the final HEREDOC you can use\n  # +Prism.find(Proc|Method|UnboundMethod)+ and then compute the maximum end_line\n  # and end_column.\n  #\n  def end_line: () -> Integer\n\n  # <!--\n  #   rdoc-file=proc.c\n  #   - source_range.inspect  -> String\n  # -->\n  # Returns a human-readable string with the #absolute_path if available,\n  # otherwise the #path, and the start and end coordinates.\n  #\n  def inspect: () -> String\n\n  # <!--\n  #   rdoc-file=proc.c\n  #   - source_range.path  -> String\n  # -->\n  # Returns the source path for the callable associated with this source range.\n  # This is the same path returned as the first element of #source_location.\n  #\n  def path: () -> String\n\n  # <!--\n  #   rdoc-file=proc.c\n  #   - source_range.start_column  -> Integer\n  # -->\n  # Returns the 0-indexed byte column where this source range starts.\n  #\n  #     -> {}.source_range.start_column     # => 0 # the '->'\n  #     l = -> {}.source_range.start_column # => 4 # the '->'\n  #     proc {}.source_range.start_column   # => 5 # the '{'\n  #     method(def m = 42).source_range.start_column # => 7 # the 'def'\n  #\n  def start_column: () -> Integer\n\n  # <!--\n  #   rdoc-file=proc.c\n  #   - source_range.start_line  -> Integer\n  # -->\n  # Returns the 1-indexed line number where this source range starts.\n  #\n  def start_line: () -> Integer\nend\n",
-      "evidence": [
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby.rbs",
-        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby.rbs"
       ]
     },
     {
@@ -1407,6 +1522,9 @@
       "action": "remove_declaration",
       "before": "# The type of a directory entry that `Dir.scan` and `Dir#scan` return\ntype entry_type = :file | :directory | :characterSpecial | :blockSpecial | :fifo | :link | :socket | :unknown\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Dir.html",
+        "https://docs.ruby-lang.org/en/3.4/Dir.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/dir.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/dir.rbs"
       ]
@@ -1441,6 +1559,9 @@
       "before": "%a{deprecated}\ndef self.ruby2_keywords_hash: [H < Hash[untyped, untyped]] (H hash) -> H\n",
       "after": "def self.ruby2_keywords_hash: [H < Hash[untyped, untyped]] (H hash) -> H\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Hash.html",
+        "https://docs.ruby-lang.org/en/3.4/Hash.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/hash.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/hash.rbs"
       ]
@@ -1457,6 +1578,9 @@
       "before": "%a{deprecated}\ndef self.ruby2_keywords_hash?: (Hash[untyped, untyped] hash) -> bool\n",
       "after": "def self.ruby2_keywords_hash?: (Hash[untyped, untyped] hash) -> bool\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Hash.html",
+        "https://docs.ruby-lang.org/en/3.4/Hash.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/hash.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/hash.rbs"
       ]
@@ -1473,6 +1597,9 @@
       "before": "%a{deprecated}\nprivate def ruby2_keywords: (interned method_name, *interned more_method_names) -> nil\n",
       "after": "private def ruby2_keywords: (interned method_name, *interned more_method_names) -> nil\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Module.html",
+        "https://docs.ruby-lang.org/en/3.4/Module.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/module.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/module.rbs"
       ]
@@ -1489,8 +1616,536 @@
       "before": "%a{deprecated}\ndef ruby2_keywords: () -> self\n",
       "after": "def ruby2_keywords: () -> self\n",
       "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
+        "https://docs.ruby-lang.org/en/3.3/Proc.html",
+        "https://docs.ruby-lang.org/en/3.4/Proc.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/proc.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/proc.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.select.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "replace_member",
+      "before": "def self.select: (*Ractor | Port[untyped] ports) -> [Ractor | Port[untyped], untyped]\n               | (*Ractor | Port[untyped] ports, timeout: Time::_Timeout?) -> [Ractor | Port[untyped], untyped]?\n",
+      "after": "def self.select: (*Ractor ractors, ?move: boolish, ?yield_value: untyped) -> [ Ractor | Symbol, untyped ]\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.port.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor::Port",
+      "action": "remove_declaration",
+      "before": "class Port[T = untyped]\n  alias << send\n\n  # <!--\n  #   rdoc-file=ractor.rb\n  #   - port.close\n  # -->\n  # Closes the port. Sending to a closed port is prohibited. Receiving is also\n  # prohibited if there are no messages in its message queue.\n  #\n  # Messages already in the queue are kept: a receiver takes them before the port\n  # reports itself closed. A Ractor::Port#receive waiting on the port when it\n  # closes stops there and raises Ractor::ClosedError, rather than waiting for a\n  # message that can no longer arrive.\n  #\n  # Only the Ractor which created the port is allowed to close it.\n  #\n  #     port = Ractor::Port.new\n  #     Ractor.new port do |port|\n  #       port.close #=> closing port by other ractors is not allowed (Ractor::Error)\n  #     end.join\n  #\n  def close: () -> void\n\n  # <!--\n  #   rdoc-file=ractor.rb\n  #   - port.closed? -> true/false\n  # -->\n  # Returns whether or not the port is closed.\n  #\n  def closed?: () -> bool\n\n  # <!--\n  #   rdoc-file=ractor.rb\n  #   - port.inspect -> string\n  # -->\n  #\n  def inspect: () -> String\n\n  # <!--\n  #   rdoc-file=ractor.rb\n  #   - port.receive(timeout: nil) -> msg or nil\n  # -->\n  # Receives a message from the port (which was sent there by Port#send). Only the\n  # ractor that created the port can receive messages this way.\n  #\n  #     port = Ractor::Port.new\n  #     r = Ractor.new port do |port|\n  #       port.send('message1')\n  #     end\n  #\n  #     v1 = port.receive\n  #     puts \"Received: #{v1}\"\n  #     r.join\n  #     # This will print: \"Received: message1\"\n  #\n  # The method blocks the current Thread if the message queue is empty.\n  #\n  #     port = Ractor::Port.new\n  #     r = Ractor.new port do |port|\n  #       wait\n  #       puts \"Still not received\"\n  #       port.send('message1')\n  #       wait\n  #       puts \"Still received only one\"\n  #       port.send('message2')\n  #     end\n  #     puts \"Before first receive\"\n  #     v1 = port.receive\n  #     puts \"Received: #{v1}\"\n  #     v2 = port.receive\n  #     puts \"Received: #{v2}\"\n  #     r.join\n  #\n  # Output:\n  #\n  #     Before first receive\n  #     Still not received\n  #     Received: message1\n  #     Still received only one\n  #     Received: message2\n  #\n  # With `timeout` (in seconds) the method gives up waiting and returns `nil` once\n  # it passes. A message that arrives just as the timeout expires is still\n  # returned; the timeout bounds the wait, it does not cut delivery off.\n  #\n  #     port = Ractor::Port.new\n  #     port.receive(timeout: 0.1) #=> nil\n  #     port.receive(timeout: 0)   #=> nil\n  #\n  # A `timeout` of 0 never blocks and reads no clock: it takes a message if one is\n  # already there and returns `nil` otherwise.\n  #\n  # If the port is closed and there are no more messages in the message queue, the\n  # method raises Ractor::ClosedError. Closing a port while this method waits on\n  # it ends the wait the same way; messages queued before the close are received\n  # first.\n  #\n  #     port = Ractor::Port.new\n  #     port.close\n  #     port.receive #=> raise Ractor::ClosedError\n  #\n  #     port = Ractor::Port.new\n  #     Thread.new { sleep 0.1; port.close }\n  #     port.receive #=> raise Ractor::ClosedError, after 0.1 seconds\n  #\n  def receive: () -> T\n             | (timeout: Time::_Timeout?) -> T?\n\n  # <!--\n  #   rdoc-file=ractor.rb\n  #   - port.send(msg, move: false) -> self\n  # -->\n  # Sends a message to the port to be accepted by port.receive.\n  #\n  #     port = Ractor::Port.new\n  #     r = Ractor.new(port) do |port|\n  #       port.send 'message'\n  #     end\n  #     value = port.receive\n  #     puts \"Received #{value}\"\n  #     # Prints: \"Received: message\"\n  #\n  # The method is non-blocking (it will return immediately even if the ractor that\n  # created the port is not ready to receive anything):\n  #\n  #     port = Ractor::Port.new\n  #     r = Ractor.new(port) do |port|\n  #       port.send 'test'\n  #       puts \"Sent successfully\"\n  #       # Prints: \"Sent successfully\" immediately\n  #     end\n  #\n  # An attempt to send to a closed port will raise Ractor::ClosedError.\n  #\n  #     r = Ractor.new {Ractor::Port.new}\n  #     r.join\n  #     p r\n  #     # \"#<Ractor:#6 (irb):23 terminated>\"\n  #     port = r.value\n  #     port.send('test') # raise Ractor::ClosedError\n  #\n  # If the `obj` is unshareable, by default it will be copied into the receiving\n  # ractor by deep cloning.\n  #\n  # If the object is shareable, a reference to the object will be sent to the\n  # receiving ractor.\n  #\n  def send: (T obj, ?move: boolish) -> self\n\n  private\n\n  # <!--\n  #   rdoc-file=ractor_sync.c\n  #   - Ractor::Port.new  -> new_port\n  # -->\n  # Returns a new Ractor::Port object.\n  #\n  def initialize: () -> void\n\n  def initialize_copy: (untyped) -> untyped\nend\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.shareable_proc.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def self.shareable_proc: [T] () { (?) [self: nil] -> T } -> ^(?) [self: nil] -> T\n                       | [T, S] (self: S) { (?) [self: S] -> T } -> ^(?) [self: S] -> T\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.shareable_lambda.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def self.shareable_lambda: [T] () { (?) [self: nil] -> T } -> ^(?) [self: nil] -> T\n                         | [T, S] (self: S) { (?) [self: S] -> T } -> ^(?) [self: S] -> T\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.default_port.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def default_port: () -> Port[untyped]\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.join.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def join: () -> self\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.monitor.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def monitor: [T < Symbol] (Port[T]) -> untyped\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.unmonitor.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def unmonitor: (Port[untyped]) -> self\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.value.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def value: () -> untyped\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.receive_if.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "add_member",
+      "after": "def self.receive_if: () { (untyped) -> boolish } -> untyped\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.yield.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "add_member",
+      "after": "def self.yield: (untyped obj, ?move: boolish) -> untyped\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.close_incoming.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "add_member",
+      "after": "public def close_incoming: () -> bool\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.close_outgoing.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "add_member",
+      "after": "public def close_outgoing: () -> bool\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.take.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "add_member",
+      "after": "public def take: () -> untyped\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self._require.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def self._require: (String feature) -> bool\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.aref.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def self.[]: (Symbol) -> untyped\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.aset.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def self.[]=: (Symbol, untyped) -> untyped\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.main?.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def self.main?: () -> boolish\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.store_if_absent.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def self.store_if_absent: [A] (Symbol) { (nil) -> A } -> A\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.aref.deprecation.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "replace_member",
+      "before": "%a{deprecated: Use Ractor.[] instead}\ndef []: (interned sym) -> untyped\n",
+      "after": "def []: (interned sym) -> untyped\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.aset.deprecation.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "replace_member",
+      "before": "%a{deprecated: Use Ractor.[]= instead}\ndef []=: [T] (interned sym, T val) -> T\n",
+      "after": "def []=: [T] (interned sym, T val) -> T\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Ractor.html",
+        "https://docs.ruby-lang.org/en/3.4/Ractor.html",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ruby.module.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ruby.rbs",
+      "declaration": "::Ruby",
+      "action": "remove_declaration",
+      "before": "module Ruby\n  # <!-- rdoc-file=version.c -->\n  # The copyright string for ruby\n  #\n  COPYRIGHT: ::String\n\n  # <!-- rdoc-file=version.c -->\n  # The full ruby version string, like <code>ruby -v</code> prints\n  #\n  DESCRIPTION: ::String\n\n  # <!-- rdoc-file=version.c -->\n  # The engine or interpreter this ruby uses.\n  #\n  ENGINE: ::String\n\n  # <!-- rdoc-file=version.c -->\n  # The version of the engine or interpreter this ruby uses.\n  #\n  ENGINE_VERSION: ::String\n\n  # <!-- rdoc-file=version.c -->\n  # The patchlevel for this ruby.  If this is a development build of ruby the\n  # patchlevel will be -1\n  #\n  PATCHLEVEL: ::Integer\n\n  # <!-- rdoc-file=version.c -->\n  # The platform for this ruby\n  #\n  PLATFORM: ::String\n\n  # <!-- rdoc-file=version.c -->\n  # The date this ruby was released\n  #\n  RELEASE_DATE: ::String\n\n  # <!-- rdoc-file=version.c -->\n  # The GIT commit hash for this ruby.\n  #\n  REVISION: ::String\n\n  # <!-- rdoc-file=version.c -->\n  # The running version of ruby\n  #\n  VERSION: ::String\n\n  # <!-- rdoc-file=proc.c -->\n  # An object representing a range of Ruby source code.\n  #\n  # Source ranges are returned by Proc#source_range, Method#source_range, and\n  # UnboundMethod#source_range, as well as\n  # Thread::Backtrace::Location#source_range. They include the source path,\n  # absolute path when available, start line, start byte column, end line, and end\n  # byte column.\n  #\n  # The primary purpose of this class is to implement <code>Prism.find</code>\n  # precisely and cleanly on all Ruby implementations, in a way which does not\n  # depend on implementation details like `node_id`. For that we need the\n  # start/end line/column and the absolute_path, which is exactly what this class\n  # provides.\n  #\n  # The user of <code>Prism.find</code> can then tweak the result as desired to,\n  # for example, include heredocs as mentioned in Ruby::SourceRange#end_line. Or\n  # for Proc#source_range to include the method to which the block is passed.\n  #\n  # Note that the returned source range is not always an evaluable fragment by\n  # itself, notably because heredocs can go beyond the `end` of the method and for\n  # blocks because the range starts at `{`/`do`.\n  #\n  class SourceRange\n    # <!--\n    #   rdoc-file=proc.c\n    #   - source_range.absolute_path  -> String or nil\n    # -->\n    # Returns the absolute source path for the callable associated with this source\n    # range, or `nil` if the source has no absolute path, such as eval'd code.\n    #\n    def absolute_path: () -> String?\n\n    # <!--\n    #   rdoc-file=proc.c\n    #   - source_range.end_column  -> Integer\n    # -->\n    # Returns the 0-indexed byte column where this source range ends.\n    #\n    # Note that this does not include a potential heredoc that spans beyond the\n    # callable's end, for example:\n    #\n    #     proc { <<~HEREDOC }.source_range.end_column # => 19\n    #       heredoc\n    #       contents\n    #     HEREDOC\n    #\n    # To get the location of the final HEREDOC you can use\n    # +Prism.find(Proc|Method|UnboundMethod)+ and then compute the maximum end_line\n    # and end_column.\n    #\n    def end_column: () -> Integer\n\n    # <!--\n    #   rdoc-file=proc.c\n    #   - source_range.end_line  -> Integer\n    # -->\n    # Returns the 1-indexed line number where this source range ends.\n    #\n    # Note that this does not include a potential heredoc that spans beyond the\n    # callable's end, for example:\n    #\n    #     proc { <<~HEREDOC }.source_range.end_line # => 1\n    #       heredoc\n    #       contents\n    #     HEREDOC\n    #\n    # To get the location of the final HEREDOC you can use\n    # +Prism.find(Proc|Method|UnboundMethod)+ and then compute the maximum end_line\n    # and end_column.\n    #\n    def end_line: () -> Integer\n\n    # <!--\n    #   rdoc-file=proc.c\n    #   - source_range.inspect  -> String\n    # -->\n    # Returns a human-readable string with the #absolute_path if available,\n    # otherwise the #path, and the start and end coordinates.\n    #\n    def inspect: () -> String\n\n    # <!--\n    #   rdoc-file=proc.c\n    #   - source_range.path  -> String\n    # -->\n    # Returns the source path for the callable associated with this source range.\n    # This is the same path returned as the first element of #source_location.\n    #\n    def path: () -> String\n\n    # <!--\n    #   rdoc-file=proc.c\n    #   - source_range.start_column  -> Integer\n    # -->\n    # Returns the 0-indexed byte column where this source range starts.\n    #\n    #     -> {}.source_range.start_column     # => 0 # the '->'\n    #     l = -> {}.source_range.start_column # => 4 # the '->'\n    #     proc {}.source_range.start_column   # => 5 # the '{'\n    #     method(def m = 42).source_range.start_column # => 7 # the 'def'\n    #\n    def start_column: () -> Integer\n\n    # <!--\n    #   rdoc-file=proc.c\n    #   - source_range.start_line  -> Integer\n    # -->\n    # Returns the 1-indexed line number where this source range starts.\n    #\n    def start_line: () -> Integer\n  end\nend\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/4.0/Ruby.html",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby.rbs"
+      ]
+    },
+    {
+      "id": "encoding.unicode_version.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "encoding.rbs",
+      "declaration": "::Encoding::UNICODE_VERSION",
+      "action": "remove_declaration",
+      "before": "UNICODE_VERSION: String\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/Encoding.html",
+        "https://docs.ruby-lang.org/en/4.0/Encoding.html",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/encoding.rbs"
+      ]
+    },
+    {
+      "id": "ruby_vm.rjit.enabled?.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ruby_vm.rbs",
+      "declaration": "::RubyVM::RJIT",
+      "action": "add_member",
+      "after": "def self.enabled?: () -> bool\n",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/v3_3_14/rjit.rb",
+        "https://github.com/ruby/ruby/blob/v3_4_13/rjit.rb",
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
+      ]
+    },
+    {
+      "id": "ruby_vm.rjit.enable.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ruby_vm.rbs",
+      "declaration": "::RubyVM::RJIT",
+      "action": "add_member",
+      "after": "def self.enable: () -> nil\n",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/v3_3_14/rjit.rb",
+        "https://github.com/ruby/ruby/blob/v3_4_13/rjit.rb",
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
+      ]
+    },
+    {
+      "id": "refinement.refined_class.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "refinement.rbs",
+      "declaration": "::Refinement",
+      "action": "add_member",
+      "after": "%a{deprecated: Use #target instead}\npublic def refined_class: () -> Module?\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Refinement.html",
+        "https://github.com/ruby/ruby/blob/v3_3_14/eval.c",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/refinement.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/refinement.rbs"
+      ]
+    },
+    {
+      "id": "ruby_vm.ast.node.locations.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "ruby_vm.rbs",
+      "declaration": "::RubyVM::AbstractSyntaxTree::Node",
+      "action": "remove_member",
+      "before": "def locations: () -> Array[Location]\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/RubyVM/AbstractSyntaxTree/Node.html",
+        "https://docs.ruby-lang.org/en/3.4/RubyVM/AbstractSyntaxTree/Location.html",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
+      ]
+    },
+    {
+      "id": "ruby_vm.ast.location.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "ruby_vm.rbs",
+      "declaration": "::RubyVM::AbstractSyntaxTree::Location",
+      "action": "remove_declaration",
+      "before": "class Location\n  # <!--\n  #   rdoc-file=ast.rb\n  #   - location.first_column -> integer\n  # -->\n  # The column number in the source code where this AST's text began.\n  #\n  def first_column: () -> Integer\n\n  # <!--\n  #   rdoc-file=ast.rb\n  #   - location.first_lineno -> integer\n  # -->\n  # The line number in the source code where this AST's text began.\n  #\n  def first_lineno: () -> Integer\n\n  # <!--\n  #   rdoc-file=ast.rb\n  #   - location.inspect -> string\n  # -->\n  # Returns debugging information about this location as a string.\n  #\n  def inspect: () -> String\n\n  # <!--\n  #   rdoc-file=ast.rb\n  #   - location.last_lineno -> integer\n  # -->\n  # The line number in the source code where this AST's text ended.\n  #\n  def last_lineno: () -> Integer\n\n  # <!--\n  #   rdoc-file=ast.rb\n  #   - location.last_column -> integer\n  # -->\n  # The column number in the source code where this AST's text ended.\n  #\n  def last_column: () -> Integer\nend\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/RubyVM/AbstractSyntaxTree/Node.html",
+        "https://docs.ruby-lang.org/en/3.4/RubyVM/AbstractSyntaxTree/Location.html",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
+      ]
+    },
+    {
+      "id": "thread.each_caller_location.arguments.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "thread.rbs",
+      "declaration": "::Thread",
+      "action": "replace_member",
+      "before": "def self.each_caller_location: () { (Backtrace::Location) -> void } -> nil\n                             | (int start, ?int? length) { (Backtrace::Location) -> void } -> nil\n                             | (range[int] range) { (Backtrace::Location) -> void } -> nil\n",
+      "after": "def self.each_caller_location: () { (Backtrace::Location) -> void } -> nil\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.3/Thread.html",
+        "https://docs.ruby-lang.org/en/3.4/Thread.html",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/thread.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
+      ]
+    },
+    {
+      "id": "range.step.non_numeric.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "range.rbs",
+      "declaration": "::Range",
+      "action": "replace_member",
+      "before": "def step: (?Numeric | int) -> (Enumerator::ArithmeticSequence | Enumerator[E, self])\n        | (?Numeric | int) { (E element) -> void } -> self\n        | (untyped) -> Enumerator[E, self]\n        | (untyped) { (E element) -> void } -> self\n",
+      "after": "def step: (?Numeric | int) -> (Enumerator::ArithmeticSequence | Enumerator[E, self])\n        | (?Numeric | int) { (E element) -> void } -> self\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/Range.html",
+        "https://docs.ruby-lang.org/en/3.4/Range.html",
+        "https://github.com/ruby/rbs/blob/v3.4.4/core/range.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/range.rbs"
       ]
     }
   ]
