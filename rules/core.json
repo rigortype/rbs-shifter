@@ -14,7 +14,8 @@
   },
   "unresolved": [
     "Consumer validation fails on both targets: Rigor 0.4.7 cannot build Enumerator::Lazy with Source RBS 4.4.0 because its core overlay redeclares Enumerator::Lazy#collect. Rerun script/check-consumer.rb with a Rigor release that supports RBS 4.4.0.",
-    "A human reviewer has not approved docs/coverage-review.md, including keeping File::Stat#birthtime, leaving bundled RubyGems differences unshifted, and keeping APIs promoted from standard libraries in core (ADR-28)."
+    "File::Stat#birthtime is declared but not implemented on Linux x86_64 for either target. Remove it for the targets or record in an ADR why a platform-dependent method stays.",
+    "A human reviewer has not approved docs/coverage-review.md, including leaving bundled RubyGems differences and upstream inaccuracies unshifted, keeping APIs promoted from standard libraries in core (ADR-28), and the areas it lists as not reviewed."
   ],
   "rules": [
     {
@@ -467,11 +468,12 @@
       "declaration": "::ObjectSpace",
       "action": "add_member",
       "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
         "https://docs.ruby-lang.org/en/3.3/ObjectSpace.html",
         "https://docs.ruby-lang.org/en/3.4/ObjectSpace.html",
         "https://github.com/ruby/rbs/blob/v4.3.0/core/object_space.rbs"
       ],
-      "after": "%a{deprecated}\ndef self._id2ref: (Integer id) -> untyped\n"
+      "after": "def self._id2ref: (Integer id) -> untyped\n"
     },
     {
       "id": "integer.bit_count.before_4.1",
@@ -1458,60 +1460,6 @@
       ]
     },
     {
-      "id": "thread.monitor.before_4.1",
-      "targets": [
-        "3.3",
-        "3.4"
-      ],
-      "file": "thread.rbs",
-      "declaration": "::Thread::Monitor",
-      "action": "remove_declaration",
-      "before": "# <!-- rdoc-file=thread_sync.rb -->\n# Use the Monitor class when you want to have a lock object for blocks with\n# mutual exclusion.\n#\n#     lock = Monitor.new\n#     lock.synchronize do\n#       # exclusive access\n#     end\n#\n# Contrary to Mutex, Monitor is reentrant:\n#\n#     lock = Monitor.new\n#     lock.synchronize do\n#       lock.synchronize do\n#         # exclusive access\n#       end\n#     end\n#\nclass Thread::Monitor\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - enter -> nil\n  # -->\n  # Enters exclusive section.\n  #\n  def enter: () -> nil\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - exit -> nil\n  # -->\n  # Leaves exclusive section.\n  #\n  def exit: () -> nil\n\n  def mon_check_owner: () -> nil\n\n  def mon_locked?: () -> bool\n\n  def mon_owned?: () -> bool\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - new_cond()\n  # -->\n  # Creates a new Monitor::ConditionVariable associated with the Monitor object.\n  #\n  def new_cond: () -> Thread::Monitor::ConditionVariable\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - synchronize { } -> result of the block\n  # -->\n  # Enters exclusive section and executes the block.  Leaves the exclusive section\n  # automatically when the block exits.  See example under `MonitorMixin`.\n  #\n  def synchronize: [T] () { () -> T } -> T\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - try_enter -> true or false\n  # -->\n  # Attempts to enter exclusive section.  Returns `false` if lock fails.\n  #\n  def try_enter: () -> bool\n\n  def wait_for_cond: (Thread::ConditionVariable, Numeric? timeout) -> bool\nend\n",
-      "evidence": [
-        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
-        "https://docs.ruby-lang.org/en/3.3/Monitor.html",
-        "https://docs.ruby-lang.org/en/3.4/Monitor.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs",
-        "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
-      ]
-    },
-    {
-      "id": "thread.monitor.condition_variable.before_4.1",
-      "targets": [
-        "3.3",
-        "3.4"
-      ],
-      "file": "thread.rbs",
-      "declaration": "::Thread::Monitor::ConditionVariable",
-      "action": "remove_declaration",
-      "before": "# <!-- rdoc-file=thread_sync.rb -->\n# Condition variables, allow to suspend the current thread while in the middle\n# of a critical section until a condition is met, such as a resource being\n# available.\n#\n#     Example:\n#\n#       monitor = Thread::Monitor.new\n#\n#       resource_available = false\n#       condvar = monitor.new_cond\n#\n#       a1 = Thread.new {\n#         # Thread 'a1' waits for the resource to become available and consumes\n#         # the resource.\n#         monitor.synchronize {\n#           condvar.wait_until { resource_available }\n#           # After the loop, 'resource_available' is guaranteed to be true.\n#\n#           resource_available = false\n#           puts \"a1 consumed the resource\"\n#         }\n#       }\n#\n#       a2 = Thread.new {\n#         # Thread 'a2' behaves like 'a1'.\n#         monitor.synchronize {\n#           condvar.wait_until { resource_available }\n#           resource_available = false\n#           puts \"a2 consumed the resource\"\n#         }\n#       }\n#\n#       b = Thread.new {\n#         # Thread 'b' periodically makes the resource available.\n#         loop {\n#           monitor.synchronize {\n#             resource_available = true\n#\n#             # Notify one waiting thread if any.  It is possible that neither\n#             # 'a1' nor 'a2 is waiting on 'condvar' at this moment.  That's OK.\n#             condvar.signal\n#           }\n#           sleep 1\n#         }\n#       }\n#\n#       # Eventually both 'a1' and 'a2' will have their resources, albeit in an\n#       # unspecified order.\n#       [a1, a2].each {|th| th.join}\n#\nclass Thread::Monitor::ConditionVariable\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - broadcast()\n  # -->\n  # Wakes up all threads waiting for this lock.\n  #\n  def broadcast: () -> Thread::ConditionVariable\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - signal()\n  # -->\n  # Wakes up the first thread in line waiting for this lock.\n  #\n  def signal: () -> Thread::ConditionVariable\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - wait(timeout = nil)\n  # -->\n  # Releases the lock held in the associated monitor and waits; reacquires the\n  # lock on wakeup.\n  #\n  # If `timeout` is given, this method returns after `timeout` seconds passed,\n  # even if no other thread doesn't signal.\n  #\n  def wait: (?Numeric? timeout) -> bool\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - wait_until() { || ... }\n  # -->\n  # Calls wait repeatedly until the given block yields a truthy value.\n  #\n  def wait_until: () { () -> boolish } -> nil\n\n  # <!--\n  #   rdoc-file=thread_sync.rb\n  #   - wait_while() { || ... }\n  # -->\n  # Calls wait repeatedly while the given block yields a truthy value.\n  #\n  def wait_while: () { () -> boolish } -> nil\n\n  private\n\n  def initialize: (Thread::Monitor monitor) -> void\nend\n",
-      "evidence": [
-        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
-        "https://docs.ruby-lang.org/en/3.3/MonitorMixin/ConditionVariable.html",
-        "https://docs.ruby-lang.org/en/3.4/MonitorMixin/ConditionVariable.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs",
-        "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
-      ]
-    },
-    {
-      "id": "monitor.alias.before_4.1",
-      "targets": [
-        "3.3",
-        "3.4"
-      ],
-      "file": "thread.rbs",
-      "declaration": "::Monitor",
-      "action": "remove_declaration",
-      "before": "class Monitor = Thread::Monitor\n",
-      "evidence": [
-        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/NEWS.md",
-        "https://docs.ruby-lang.org/en/3.3/Monitor.html",
-        "https://docs.ruby-lang.org/en/3.4/Monitor.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs",
-        "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
-      ]
-    },
-    {
       "id": "dir.entry_type.before_4.1",
       "targets": [
         "3.3",
@@ -1797,7 +1745,6 @@
       "action": "add_member",
       "after": "def self.receive_if: () { (untyped) -> boolish } -> untyped\n",
       "evidence": [
-        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
         "https://docs.ruby-lang.org/en/3.3/Ractor.html",
         "https://docs.ruby-lang.org/en/3.4/Ractor.html",
         "https://github.com/ruby/rbs/blob/v3.9.5/core/ractor.rbs",
@@ -2072,7 +2019,7 @@
       "file": "refinement.rbs",
       "declaration": "::Refinement",
       "action": "add_member",
-      "after": "%a{deprecated: Use #target instead}\npublic def refined_class: () -> Module?\n",
+      "after": "%a{deprecated: Use #target instead}\npublic def refined_class: () -> Module\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
         "https://docs.ruby-lang.org/en/3.3/Refinement.html",
@@ -2146,6 +2093,43 @@
         "https://docs.ruby-lang.org/en/3.4/Range.html",
         "https://github.com/ruby/rbs/blob/v3.4.4/core/range.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/range.rbs"
+      ]
+    },
+    {
+      "id": "warning.category.strict_unused_block.before_3.4",
+      "targets": [
+        "3.3"
+      ],
+      "file": "warning.rbs",
+      "declaration": "::Warning::category",
+      "action": "replace_declaration",
+      "before": "type category = :deprecated | :experimental | :performance | :strict_unused_block\n",
+      "after": "type category = :deprecated | :experimental | :performance\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
+        "https://github.com/ruby/ruby/blob/v3_3_14/error.c",
+        "https://github.com/ruby/ruby/blob/v3_4_13/error.c",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/warning.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/warning.rbs"
+      ]
+    },
+    {
+      "id": "io.buffer.int128.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "io/buffer.rbs",
+      "declaration": "::IO::Buffer::int_get_type",
+      "action": "replace_declaration",
+      "before": "type int_get_type = :U8 | :S8 | :u16 | :U16 | :s16 | :S16 | :u32 | :U32 | :s32 | :S32 | :u64 | :U64 | :s64 | :S64 | :u128 | :U128 | :s128 | :S128\n",
+      "after": "type int_get_type = :U8 | :S8 | :u16 | :U16 | :s16 | :S16 | :u32 | :U32 | :s32 | :S32 | :u64 | :U64 | :s64 | :S64\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.3/IO/Buffer.html",
+        "https://docs.ruby-lang.org/en/3.4/IO/Buffer.html",
+        "https://docs.ruby-lang.org/en/4.0/IO/Buffer.html",
+        "https://github.com/ruby/rbs/blob/v3.9.5/core/io/buffer.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/io/buffer.rbs"
       ]
     }
   ]

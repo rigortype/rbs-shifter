@@ -5,6 +5,7 @@ require "json"
 require "digest"
 require "pathname"
 require "rbconfig"
+require "stringio"
 require "timeout"
 require "tmpdir"
 
@@ -266,7 +267,17 @@ class RuntimeChecks
       },
       "object_space._id2ref.before_4.1" => -> {
         obj = Object.new
-        assert(ObjectSpace._id2ref(obj.object_id).equal?(obj), "ObjectSpace._id2ref did not return original object")
+        deprecated = Warning[:deprecated]
+        stderr = $stderr
+        begin
+          Warning[:deprecated] = true
+          $stderr = StringIO.new
+          assert(ObjectSpace._id2ref(obj.object_id).equal?(obj), "ObjectSpace._id2ref did not return original object")
+          assert($stderr.string.empty?, "ObjectSpace._id2ref unexpectedly warned: #{$stderr.string.strip}")
+        ensure
+          $stderr = stderr
+          Warning[:deprecated] = deprecated
+        end
       },
       "integer.bit_count.before_4.1" => -> { absent(1, :bit_count) },
       "range.clamp.before_4.1" => -> { absent(1..5, :clamp) },
@@ -371,15 +382,6 @@ class RuntimeChecks
         %i[advance bit_count source].each { |name| absent(buf, name) }
         assert(buf.slice.instance_of?(IO::Buffer), "IO::Buffer#slice must return IO::Buffer")
         buf.free
-      },
-      "thread.monitor.before_4.1" => -> {
-        assert(!Thread.const_defined?(:Monitor, false), "Thread::Monitor unexpectedly defined")
-      },
-      "thread.monitor.condition_variable.before_4.1" => -> {
-        assert(!Thread.const_defined?(:Monitor, false), "Thread::Monitor unexpectedly defined")
-      },
-      "monitor.alias.before_4.1" => -> {
-        assert(system({ "RUBYOPT" => nil }, RbConfig.ruby, "--disable-gems", "-e", "exit(Object.const_defined?(:Monitor) ? 1 : 0)"), "Monitor unexpectedly defined in core")
       },
       "dir.entry_type.before_4.1" => -> {
         absent(Dir, :scan)
@@ -489,6 +491,18 @@ class RuntimeChecks
           Thread.each_caller_location(0, 1) { |location| frames << location }
           assert(frames.length == 1 && frames.first.is_a?(Thread::Backtrace::Location), "Thread.each_caller_location(start, length) differs")
         end
+      },
+      "warning.category.strict_unused_block.before_3.4" => -> {
+        %i[deprecated experimental performance].each { |category| assert([true, false].include?(Warning[category]), "Warning[#{category.inspect}] differs") }
+        if @branch == "3.3"
+          rejects(ArgumentError) { Warning[:strict_unused_block] }
+        else
+          assert([true, false].include?(Warning[:strict_unused_block]), "Warning[:strict_unused_block] differs")
+        end
+      },
+      "io.buffer.int128.before_4.0" => -> {
+        assert(IO::Buffer.size_of(:u64) == 8 && IO::Buffer.size_of(:S64) == 8, "IO::Buffer.size_of differs for 64-bit types")
+        %i[u128 U128 s128 S128].each { |type| rejects(ArgumentError) { IO::Buffer.size_of(type) } }
       },
       "range.step.non_numeric.before_3.4" => -> {
         assert((1..5).step(2).is_a?(Enumerator::ArithmeticSequence) && ("a".."e").step(2).to_a == %w[a c e], "Range#step with an integer differs")
