@@ -66,9 +66,16 @@ module RBS
         version = entry.fetch("ruby_version")
         maintenance = entry["maintenance"]
         if maintenance == "preview"
-          Catalog::PREVIEW_VERSION.match?(version)
+          if entry.key?("ruby_revision")
+            Catalog::VERSION.match?(version) &&
+              entry["ruby_revision"].is_a?(String) &&
+              Catalog::RUBY_REVISION.match?(entry["ruby_revision"])
+          else
+            Catalog::PREVIEW_VERSION.match?(version)
+          end
         else
-          %w[normal legacy security].include?(maintenance) && Catalog::VERSION.match?(version) &&
+          %w[normal legacy security].include?(maintenance) && !entry.key?("ruby_revision") &&
+            Catalog::VERSION.match?(version) &&
             Gem::Version.new(version) < Gem::Version.new(config.fetch("source_ruby"))
         end
       end

@@ -73,6 +73,16 @@ class ReleaseCheckTest < Minitest::Test
     @report["targets"]["3.3"]["ruby_version"] = version
 
     error = assert_raises(RBS::Shifter::Error) { check }
-    assert_match(/Publication blocked for preview Ruby targets/, error.message)
+    assert_match(/Publication blocked for preview or development Ruby targets/, error.message)
+  end
+
+  def test_master_commit_target_blocks_release_even_with_complete_evidence
+    manifest_path = @root.join("manifest.json")
+    manifest = JSON.parse(manifest_path.read)
+    manifest["targets"]["3.3"]["ruby_revision"] = "070e09817693ea8a08d6f5fc9d3221a1ff963513"
+    manifest_path.write(JSON.generate(manifest))
+
+    error = assert_raises(RBS::Shifter::Error) { check }
+    assert_match(/Publication blocked for preview or development Ruby targets/, error.message)
   end
 end

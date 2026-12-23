@@ -142,6 +142,91 @@ class CoreRulesTest < Minitest::Test
     end
   end
 
+  def test_rbs_44_ruby_41_additions_and_removals_are_shifted_for_stable_targets
+    %w[3.3 3.4].each do |target|
+      object_space = definition(target, "ObjectSpace", singleton: true)
+      assert object_space.methods.key?(:_id2ref), "#{target} ObjectSpace._id2ref"
+      assert_equal ["(::Integer id) -> untyped"], method_types(target, "ObjectSpace", :_id2ref, singleton: true).map(&:to_s)
+
+      refute definition(target, "Integer").methods.key?(:bit_count), "#{target} Integer#bit_count"
+      refute definition(target, "Range").methods.key?(:clamp), "#{target} Range#clamp"
+      refute definition(target, "Dir", singleton: true).methods.key?(:scan), "#{target} Dir.scan"
+      refute definition(target, "Dir").methods.key?(:scan), "#{target} Dir#scan"
+      refute definition(target, "Enumerator::Lazy").methods.key?(:tap_each), "#{target} Enumerator::Lazy#tap_each"
+      refute definition(target, "GC::Profiler", singleton: true).methods.key?(:configure), "#{target} GC::Profiler.configure"
+      refute definition(target, "Kernel", singleton: true).methods.key?(:autoload_relative), "#{target} Kernel.autoload_relative"
+      refute definition(target, "Module").methods.key?(:autoload_relative), "#{target} Module#autoload_relative"
+      refute definition(target, "Module").methods.key?(:descendants), "#{target} Module#descendants"
+      refute definition(target, "MatchData").methods.key?(:integer_at), "#{target} MatchData#integer_at"
+      refute definition(target, "Method").methods.key?(:source_range), "#{target} Method#source_range"
+      refute definition(target, "UnboundMethod").methods.key?(:source_range), "#{target} UnboundMethod#source_range"
+      refute definition(target, "Proc").methods.key?(:source_range), "#{target} Proc#source_range"
+      refute definition(target, "Proc").methods.key?(:refined), "#{target} Proc#refined"
+      refute definition(target, "Thread::Backtrace::Location").methods.key?(:source_range), "#{target} Location#source_range"
+      refute definition(target, "Ractor").methods.key?(:alive?), "#{target} Ractor#alive?"
+      refute definition(target, "RBS::Unnamed::ENVClass").methods.key?(:fetch_values), "#{target} ENV.fetch_values"
+      refute definition(target, "String").methods.key?(:bit_count), "#{target} String#bit_count"
+      refute definition(target, "String").methods.key?(:bitwise_and), "#{target} String#bitwise_and"
+      refute definition(target, "RubyVM::InstructionSequence").methods.key?(:node_id), "#{target} ISeq#node_id"
+      refute definition(target, "RubyVM::InstructionSequence").methods.key?(:source_hash), "#{target} ISeq#source_hash"
+      refute definition(target, "RubyVM::YJIT", singleton: true).methods.key?(:max_compile_time_ns), "#{target} YJIT.max_compile_time_ns"
+
+      error = assert_raises(RuntimeError) { definition(target, "AbstractMethodError") }
+      assert_match(/Unknown name for build_instance: ::AbstractMethodError/, error.message)
+
+      %i[find_index rindex].each do |name|
+        method_types(target, "Array", name).each do |type|
+          refute type.type.optional_keywords.key?(:offset), "#{target} Array##{name} offset:"
+        end
+      end
+
+      dir_mkdir = method_types(target, "Dir", :mkdir, singleton: true)
+      dir_mkdir.each do |type|
+        refute type.type.optional_keywords.key?(:parents), "#{target} Dir.mkdir parents:"
+        refute type.type.optional_keywords.key?(:perm), "#{target} Dir.mkdir perm:"
+      end
+
+      %i[delete rmdir unlink].each do |name|
+        method_types(target, "Dir", name, singleton: true).each do |type|
+          refute type.type.optional_keywords.key?(:parents), "#{target} Dir.#{name} parents:"
+          refute type.type.optional_keywords.key?(:ignore_non_empty), "#{target} Dir.#{name} ignore_non_empty:"
+        end
+      end
+
+      method_types(target, "File", :unlink, singleton: true).each do |type|
+        refute type.type.optional_keywords.key?(:recursive), "#{target} File.unlink recursive:"
+      end
+
+      method_types(target, "GC::Profiler", :raw_data, singleton: true).each do |type|
+        assert_empty type.type.optional_keywords.keys
+      end
+
+      method_types(target, "GC", :start, singleton: true).each do |type|
+        refute type.type.optional_keywords.key?(:global)
+      end
+      method_types(target, "GC", :garbage_collect).each do |type|
+        refute type.type.optional_keywords.key?(:global)
+      end
+      method_types(target, "GC", :stat, singleton: true).each do |type|
+        refute type.type.required_keywords.key?(:process)
+        refute type.type.optional_keywords.key?(:process)
+      end
+
+      method_defined_types = method_types(target, "Module", :method_defined?)
+      assert_equal 1, method_defined_types.length
+      assert_equal 1, method_defined_types.first.type.optional_positionals.length
+
+      method_types(target, "Ractor", :receive).each { |type| refute type.type.optional_keywords.key?(:timeout) }
+      method_types(target, "Ractor", :receive, singleton: true).each { |type| refute type.type.optional_keywords.key?(:timeout) }
+      assert_equal ["(?) -> ::Array[untyped]"], method_types(target, "Ractor", :select, singleton: true).map(&:to_s)
+      method_types(target, "Ractor::Port", :receive).each { |type| refute type.type.required_keywords.key?(:timeout) }
+
+      %i[tr tr!].each do |name|
+        assert_equal 1, method_types(target, "String", name).length, "#{target} String##{name}"
+      end
+    end
+  end
+
   private
 
   def definition(target, owner, singleton: false)

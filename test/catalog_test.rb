@@ -74,6 +74,20 @@ class CatalogTest < Minitest::Test
     @manifest["targets"]["3.3"]["ruby_version"] = "3.2.11"
     write_manifest
     assert_raises(RBS::Shifter::Error) { catalog }
+
+    @manifest["targets"]["3.3"]["ruby_version"] = "3.3.11"
+    @manifest["targets"]["3.3"]["ruby_revision"] = "not-a-commit"
+    write_manifest
+    assert_raises(RBS::Shifter::Error) { catalog }
+
+    @manifest["targets"]["3.3"]["ruby_revision"] = nil
+    write_manifest
+    assert_raises(RBS::Shifter::Error) { catalog }
+
+    @manifest["targets"]["3.3"]["ruby_version"] = "3.3.0-preview1"
+    @manifest["targets"]["3.3"]["ruby_revision"] = "070e09817693ea8a08d6f5fc9d3221a1ff963513"
+    write_manifest
+    assert_raises(RBS::Shifter::Error) { catalog }
   end
 
   def test_modified_signature_checksum_is_rejected

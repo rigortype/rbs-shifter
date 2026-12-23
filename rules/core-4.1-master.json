@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "source_rbs": "4.4.0",
+  "source_ruby": "4.0.10",
+  "targets": {
+    "4.1": {
+      "ruby_version": "4.1.0",
+      "maintenance": "preview",
+      "ruby_revision": "070e09817693ea8a08d6f5fc9d3221a1ff963513"
+    }
+  },
+  "unresolved": [
+    "This preview is based on Ruby master commit 070e09817693ea8a08d6f5fc9d3221a1ff963513. It covers the selected API differences only; full core API coverage is unreviewed.",
+    "Review remaining Ruby 4.1 changes, especially Ractor object-space behavior and the Fiber scheduler's required fiber_interrupt hook.",
+    "Full native and Rigor consumer validation for this development target remain outstanding."
+  ],
+  "rules": [
+    {
+      "id": "file.unlink.one_file_system.4.1-master",
+      "targets": [
+        "4.1"
+      ],
+      "file": "file.rbs",
+      "declaration": "::File",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/file.c"
+      ],
+      "before": "def self.unlink: (*path file_name, ?recursive: bool) -> Integer\n",
+      "after": "def self.unlink: (*path file_name, ?recursive: bool, ?one_file_system: bool) -> Integer\n"
+    },
+    {
+      "id": "env.fetch_values.to_str.4.1-master",
+      "targets": [
+        "4.1"
+      ],
+      "file": "rbs/unnamed/env_class.rbs",
+      "declaration": "::RBS::Unnamed::ENVClass",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/hash.c"
+      ],
+      "before": "%a{annotate:rdoc:copy:ENV.fetch_values}\ndef fetch_values: (*String names) -> ::Array[String]\n                | [X] (*String names) { (String name) -> X } -> ::Array[String | X]\n",
+      "after": "%a{annotate:rdoc:copy:ENV.fetch_values}\ndef fetch_values: (*string names) -> ::Array[String]\n                | [X] (*string names) { (String name) -> X } -> ::Array[String | X]\n"
+    }
+  ]
+}

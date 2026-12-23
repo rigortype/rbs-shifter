@@ -54,14 +54,15 @@ class GeneratorTest < Minitest::Test
     assert_empty @directory.glob(".rbs-shifter-*")
   end
 
-  def test_generates_the_opt_in_preview_with_exact_version_and_parser_version
-    destination = @directory.join("preview")
-    rules_path = RBS::Shifter::ROOT.join("rules/core-4.1-preview.json")
+  def test_generates_the_opt_in_master_target_with_exact_revision_and_parser_version
+    destination = @directory.join("master")
+    rules_path = RBS::Shifter::ROOT.join("rules/core-4.1-master.json")
     RBS::Shifter::Generator.new(rules_path: rules_path).generate(output: destination)
 
     catalog = RBS::Shifter::Catalog.new(root: destination)
     assert_equal ["4.1"], catalog.targets
-    assert_equal "4.1.0-preview2", catalog.metadata(target: "4.1").fetch("ruby_version")
+    assert_equal "4.1.0", catalog.metadata(target: "4.1").fetch("ruby_version")
+    assert_equal "070e09817693ea8a08d6f5fc9d3221a1ff963513", catalog.metadata(target: "4.1").fetch("ruby_revision")
     core = catalog.core_root(target: "4.1")
     assert_equal({ core_root: core, target_ruby: "4.1.0" }, catalog.rigor_options(target: "4.1"))
 
@@ -79,6 +80,12 @@ class GeneratorTest < Minitest::Test
     end
     object_space = builder.build_singleton(RBS::TypeName.parse("::ObjectSpace"))
     refute object_space.methods.key?(:_id2ref)
+    file = builder.build_singleton(RBS::TypeName.parse("::File"))
+    assert file.methods.fetch(:unlink).method_types.any? { |type| type.type.optional_keywords.key?(:one_file_system) }
+    env = builder.build_instance(RBS::TypeName.parse("::RBS::Unnamed::ENVClass"))
+    env.methods.fetch(:fetch_values).method_types.each do |type|
+      assert_equal "::string", type.type.rest_positionals.type.to_s
+    end
 
     stable_rules = RBS::Shifter::RuleSet.new(path: RBS::Shifter::ROOT.join("rules/core.json"))
     assert_equal %w[3.3 3.4], stable_rules.targets.keys.sort
@@ -87,7 +94,17 @@ class GeneratorTest < Minitest::Test
   def test_only_preview_maintenance_can_select_a_preview_version
     @rules["targets"] = { "4.1" => { "ruby_version" => "4.1.0-preview2", "maintenance" => "normal" } }
     assert_raises(RBS::Shifter::Error) { generator }
+    @rules["targets"]["4.1"] = { "ruby_version" => "4.1.0-preview2", "maintenance" => "preview", "ruby_revision" => "070e09817693ea8a08d6f5fc9d3221a1ff963513" }
+    assert_raises(RBS::Shifter::Error) { generator }
+    @rules["targets"]["4.1"] = { "ruby_version" => "4.1.0-preview2", "maintenance" => "preview", "ruby_revision" => nil }
+    assert_raises(RBS::Shifter::Error) { generator }
     @rules["targets"]["4.1"] = { "ruby_version" => "4.1.0", "maintenance" => "preview" }
+    assert_raises(RBS::Shifter::Error) { generator }
+    @rules["targets"]["4.1"]["ruby_revision"] = nil
+    assert_raises(RBS::Shifter::Error) { generator }
+    @rules["targets"]["4.1"]["ruby_revision"] = "070e09817693ea8a08d6f5fc9d3221a1ff963513"
+    assert_instance_of RBS::Shifter::Generator, generator
+    @rules["targets"] = { "3.3" => { "ruby_version" => "3.3.14", "maintenance" => "security", "ruby_revision" => nil } }
     assert_raises(RBS::Shifter::Error) { generator }
   end
 

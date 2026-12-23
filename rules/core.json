@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "source_rbs": "4.3.0",
+  "source_rbs": "4.4.0",
   "source_ruby": "4.0.10",
   "targets": {
     "3.3": {
@@ -13,12 +13,13 @@
     }
   },
   "unresolved": [
-    "The initial rules cover selected documented API differences only; the full Source RBS 4.3.0 core audit against each exact Target Ruby is incomplete.",
-    "Review core signature changes in Source RBS 4.3.0 against both Target Rubies, including signatures removed upstream for APIs that Ruby 4.0 dropped.",
+    "The initial rules cover selected documented API differences only; the full Source RBS 4.4.0 core audit against each exact Target Ruby is incomplete.",
+    "Review core signature changes in Source RBS 4.4.0 against both Target Rubies, including signatures removed upstream for APIs that Ruby 4.0 dropped.",
     "Set and Pathname promotion to core, their cross-references, and earlier stdlib availability require review before publication.",
     "Ractor redesign, Fiber scheduler hooks, Range semantics, RubyVM APIs, and other unreviewed Ruby 3.4/4.0 differences require target-specific rules or evidence that no shift is needed.",
     "Time xmlschema and iso8601 core versus stdlib availability has not been independently validated for each target.",
-    "Actual CRuby 3.3.14 and 3.4.13 runtime validation and Rigor integration on the supported platform remain outstanding."
+    "Actual CRuby 3.3.14 and 3.4.13 runtime validation and Rigor integration on the supported platform remain outstanding.",
+    "RBS 4.4.0 additions/rewrites still pending stable-target review: IO::Buffer (and IO::Buffer::Slice / Storage), Thread::Monitor / ConditionVariable, Ruby::SourceRange declaration, and Dir::entry_type alias."
   ],
   "rules": [
     {
@@ -244,7 +245,7 @@
       "before": "def self.config: () -> Hash[Symbol, untyped]\n               | (Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/3.4/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs"
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
       ]
     },
     {
@@ -303,7 +304,7 @@
       "before": "def raise: (?string msg, ?cause: Exception?) -> untyped\n         | (_Exception, ?string | _ToS msg, ?Array[string] | Array[Thread::Backtrace::Location] | nil backtrace, ?cause: Exception?) -> untyped\n         | (_Exception, ?cause: Exception?, **untyped) -> untyped\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/fiber.rbs"
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/fiber.rbs"
       ],
       "after": "def raise: (?string msg) -> untyped\n         | (_Exception, ?string msg, ?Array[string] | Array[Thread::Backtrace::Location] | nil backtrace) -> untyped\n"
     },
@@ -334,7 +335,7 @@
       "before": "def raise: (?String message, ?cause: Exception?) -> nil\n         | (_Exception, ?_ToS message, ?Array[Thread::Backtrace::Location] | Array[String] | nil backtrace, ?cause: Exception?) -> nil\n         | (_Exception, ?cause: Exception?, **untyped) -> nil\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs"
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
       ],
       "after": "def raise: (?String message) -> nil\n         | (_Exception, ?_ToS message, ?Array[Thread::Backtrace::Location] | Array[String] | nil backtrace) -> nil\n"
     },
@@ -380,7 +381,7 @@
       "before": "def implicit_parameter_defined?: (interned symbol) -> bool\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/binding.rbs"
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/binding.rbs"
       ]
     },
     {
@@ -395,7 +396,7 @@
       "before": "def implicit_parameter_get: (interned symbol) -> untyped\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/binding.rbs"
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/binding.rbs"
       ]
     },
     {
@@ -410,7 +411,7 @@
       "before": "def implicit_parameters: () -> Array[Symbol]\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/binding.rbs"
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/binding.rbs"
       ]
     },
     {
@@ -425,7 +426,7 @@
       "before": "def self.produce: [T] (?size: int | Float | Proc::_Callable | nil) { (T? prev) -> T } -> Enumerator[T, untyped]\n                | [T] (T initial, ?size: int | Float | Proc::_Callable | nil) { (T prev) -> T } -> Enumerator[T, untyped]\n",
       "evidence": [
         "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
-        "https://github.com/ruby/rbs/blob/v4.3.0/core/enumerator.rbs"
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/enumerator.rbs"
       ],
       "after": "def self.produce: [T] () { (T? prev) -> T } -> Enumerator[T, untyped]\n                | [T] (T initial) { (T prev) -> T } -> Enumerator[T, untyped]\n"
     },
@@ -460,6 +461,863 @@
         "https://github.com/ruby/rbs/blob/v4.2.0/core/process.rbs"
       ],
       "after": "%a{deprecated}\ndef >>: (Integer num) -> Integer\n"
+    },
+    {
+      "id": "object_space._id2ref.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "object_space.rbs",
+      "declaration": "::ObjectSpace",
+      "action": "add_member",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/3.3/ObjectSpace.html",
+        "https://docs.ruby-lang.org/en/3.4/ObjectSpace.html",
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/object_space.rbs"
+      ],
+      "after": "%a{deprecated}\ndef self._id2ref: (Integer id) -> untyped\n"
+    },
+    {
+      "id": "integer.bit_count.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "integer.rbs",
+      "declaration": "::Integer",
+      "action": "remove_member",
+      "before": "def bit_count: () -> Integer\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/integer.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/integer.rbs"
+      ]
+    },
+    {
+      "id": "range.clamp.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "range.rbs",
+      "declaration": "::Range",
+      "action": "remove_member",
+      "before": "def clamp: [T] (T? min, T? max) -> Range[E | T]\n         | [T] (range[T?] range) -> Range[E | T]\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/range.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/range.rbs"
+      ]
+    },
+    {
+      "id": "dir.self.scan.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "dir.rbs",
+      "declaration": "::Dir",
+      "action": "remove_member",
+      "before": "def self.scan: (path dirname, ?encoding: encoding?) -> Array[[ String, entry_type ]]\n             | (path dirname, ?encoding: encoding?) { (String entry_name, entry_type entry_type) -> void } -> nil\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/dir.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/dir.rbs"
+      ]
+    },
+    {
+      "id": "dir.scan.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "dir.rbs",
+      "declaration": "::Dir",
+      "action": "remove_member",
+      "before": "def scan: () -> Array[[ String, entry_type ]]\n        | () { (String entry_name, entry_type entry_type) -> void } -> nil\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/dir.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/dir.rbs"
+      ]
+    },
+    {
+      "id": "enumerator.lazy.tap_each.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "enumerator.rbs",
+      "declaration": "::Enumerator::Lazy",
+      "action": "remove_member",
+      "before": "def tap_each: () { (E item) -> void } -> Enumerator::Lazy[E]\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/enumerator.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/enumerator.rbs"
+      ]
+    },
+    {
+      "id": "gc.profiler.configure.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "gc.rbs",
+      "declaration": "::GC::Profiler",
+      "action": "remove_member",
+      "before": "def self.configure: (?max_records: int?) -> nil\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
+      ]
+    },
+    {
+      "id": "env.fetch_values.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "rbs/unnamed/env_class.rbs",
+      "declaration": "::RBS::Unnamed::ENVClass",
+      "action": "remove_member",
+      "before": "%a{annotate:rdoc:copy:ENV.fetch_values}\ndef fetch_values: (*String names) -> ::Array[String]\n                | [X] (*String names) { (String name) -> X } -> ::Array[String | X]\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/rbs/unnamed/env_class.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/rbs/unnamed/env_class.rbs"
+      ]
+    },
+    {
+      "id": "kernel.autoload_relative.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "kernel.rbs",
+      "declaration": "::Kernel",
+      "action": "remove_member",
+      "before": "def self?.autoload_relative: (interned const, path filename) -> nil\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/kernel.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/kernel.rbs"
+      ]
+    },
+    {
+      "id": "module.autoload_relative.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "module.rbs",
+      "declaration": "::Module",
+      "action": "remove_member",
+      "before": "def autoload_relative: (interned constant, path filename) -> nil\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/module.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/module.rbs"
+      ]
+    },
+    {
+      "id": "module.descendants.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "module.rbs",
+      "declaration": "::Module",
+      "action": "remove_member",
+      "before": "def descendants: () -> Array[Module]\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/module.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/module.rbs"
+      ]
+    },
+    {
+      "id": "match_data.integer_at.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "match_data.rbs",
+      "declaration": "::MatchData",
+      "action": "remove_member",
+      "before": "def integer_at: (Integer | String | Symbol backref, ?int radix) -> Integer?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/match_data.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/match_data.rbs"
+      ]
+    },
+    {
+      "id": "method.source_range.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "method.rbs",
+      "declaration": "::Method",
+      "action": "remove_member",
+      "before": "def source_range: () -> Ruby::SourceRange?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/method.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/method.rbs"
+      ]
+    },
+    {
+      "id": "unbound_method.source_range.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "unbound_method.rbs",
+      "declaration": "::UnboundMethod",
+      "action": "remove_member",
+      "before": "def source_range: () -> Ruby::SourceRange?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/unbound_method.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/unbound_method.rbs"
+      ]
+    },
+    {
+      "id": "proc.source_range.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "proc.rbs",
+      "declaration": "::Proc",
+      "action": "remove_member",
+      "before": "def source_range: () -> Ruby::SourceRange?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/proc.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/proc.rbs"
+      ]
+    },
+    {
+      "id": "proc.refined.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "proc.rbs",
+      "declaration": "::Proc",
+      "action": "remove_member",
+      "before": "def refined: (*Module modules) -> Proc\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/proc.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/proc.rbs"
+      ]
+    },
+    {
+      "id": "thread.backtrace.location.source_range.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "thread.rbs",
+      "declaration": "::Thread::Backtrace::Location",
+      "action": "remove_member",
+      "before": "def source_range: () -> Ruby::SourceRange\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/thread.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/thread.rbs"
+      ]
+    },
+    {
+      "id": "ractor.alive?.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "remove_member",
+      "before": "def alive?: () -> bool\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ruby_vm.iseq.node_id.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ruby_vm.rbs",
+      "declaration": "::RubyVM::InstructionSequence",
+      "action": "remove_member",
+      "before": "def node_id: () -> Integer\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
+      ]
+    },
+    {
+      "id": "ruby_vm.iseq.source_hash.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ruby_vm.rbs",
+      "declaration": "::RubyVM::InstructionSequence",
+      "action": "remove_member",
+      "before": "def source_hash: () -> Integer?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
+      ]
+    },
+    {
+      "id": "ruby_vm.yjit.max_compile_time_ns.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ruby_vm.rbs",
+      "declaration": "::RubyVM::YJIT",
+      "action": "remove_member",
+      "before": "def self.max_compile_time_ns: () -> Integer\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
+      ]
+    },
+    {
+      "id": "ruby_vm.yjit.max_compile_time_ns=.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ruby_vm.rbs",
+      "declaration": "::RubyVM::YJIT",
+      "action": "remove_member",
+      "before": "def self.max_compile_time_ns=: (int max_compile_time_ns) -> int\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
+      ]
+    },
+    {
+      "id": "ruby_vm.yjit.total_compile_time_ns.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ruby_vm.rbs",
+      "declaration": "::RubyVM::YJIT",
+      "action": "remove_member",
+      "before": "def self.total_compile_time_ns: () -> Integer\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ruby_vm.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ruby_vm.rbs"
+      ]
+    },
+    {
+      "id": "string.bit_clear.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bit_clear: (int offset, ?lsb_first: bool) -> self\n             | (int offset, int length, ?lsb_first: bool) -> self\n             | (Range[int?] range, ?lsb_first: bool) -> self\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bit_count.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bit_count: (?lsb_first: bool) -> Integer\n             | (int offset, int length, ?lsb_first: bool) -> Integer\n             | (Range[int?] range, ?lsb_first: bool) -> Integer\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bit_flip.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bit_flip: (int offset, ?lsb_first: bool) -> self\n            | (int offset, int length, ?lsb_first: bool) -> self\n            | (Range[int?] range, ?lsb_first: bool) -> self\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bit_get.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bit_get: (int offset, ?lsb_first: bool) -> Integer?\n           | (int offset, int length, ?lsb_first: bool) -> Integer?\n           | (Range[int?] range, ?lsb_first: bool) -> Integer?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bit_index.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bit_index: (int bit, ?int offset, ?lsb_first: bool) -> Integer?\n             | (int bit, int offset, int length, ?lsb_first: bool) -> Integer?\n             | (int bit, Range[int?] range, ?lsb_first: bool) -> Integer?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bit_put.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bit_put: (int offset, int value, ?lsb_first: bool) -> self\n           | (int offset, int length, int value, ?lsb_first: bool) -> self\n           | (Range[int?] range, int value, ?lsb_first: bool) -> self\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bit_set.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bit_set: (int offset, ?lsb_first: bool) -> self\n           | (int offset, int length, ?lsb_first: bool) -> self\n           | (Range[int?] range, ?lsb_first: bool) -> self\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bit_set?.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bit_set?: (int offset, ?lsb_first: bool) -> bool?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bitwise_and.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bitwise_and: (string other) -> String\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bitwise_and!.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bitwise_and!: (string other) -> self\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bitwise_not.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bitwise_not: () -> String\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bitwise_not!.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bitwise_not!: () -> self\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bitwise_or.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bitwise_or: (string other) -> String\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bitwise_or!.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bitwise_or!: (string other) -> self\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bitwise_xor.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bitwise_xor: (string other) -> String\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.bitwise_xor!.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "remove_member",
+      "before": "def bitwise_xor!: (string other) -> self\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "errors.abstract_method_error.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "errors.rbs",
+      "declaration": "::AbstractMethodError",
+      "action": "remove_declaration",
+      "before": "class AbstractMethodError < ScriptError\nend\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/errors.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/errors.rbs"
+      ]
+    },
+    {
+      "id": "array.find_index.offset.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "array.rbs",
+      "declaration": "::Array",
+      "action": "replace_member",
+      "before": "def find_index: (untyped object, ?offset: int) -> Integer?\n              | (?offset: int) { (E element) -> boolish } -> Integer?\n              | (?offset: int) -> Enumerator[E, Integer?]\n",
+      "after": "def find_index: (untyped object) -> Integer?\n              | () { (E element) -> boolish } -> Integer?\n              | () -> Enumerator[E, Integer?]\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/array.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/array.rbs"
+      ]
+    },
+    {
+      "id": "array.rindex.offset.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "array.rbs",
+      "declaration": "::Array",
+      "action": "replace_member",
+      "before": "def rindex: (untyped object, ?offset: int) -> Integer?\n          | (?offset: int) { (E element) -> boolish } -> Integer?\n          | (?offset: int) -> Enumerator[E, Integer?]\n",
+      "after": "def rindex: (untyped object) -> Integer?\n          | () { (E element) -> boolish } -> Integer?\n          | () -> Enumerator[E, Integer?]\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/array.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/array.rbs"
+      ]
+    },
+    {
+      "id": "dir.mkdir.keywords.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "dir.rbs",
+      "declaration": "::Dir",
+      "action": "replace_member",
+      "before": "def self.mkdir: (path dirname, ?int? permissions, ?perm: int?, ?parents: bool) -> 0\n",
+      "after": "def self.mkdir: (path dirname, ?int permissions) -> 0\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/dir.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/dir.rbs"
+      ]
+    },
+    {
+      "id": "dir.delete.keywords.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "dir.rbs",
+      "declaration": "::Dir",
+      "action": "replace_member",
+      "before": "def self.delete: (path dirname, ?parents: bool, ?ignore_non_empty: bool | :parents) -> 0\n",
+      "after": "def self.delete: (path dirname) -> 0\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/dir.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/dir.rbs"
+      ]
+    },
+    {
+      "id": "file.unlink.recursive.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "file.rbs",
+      "declaration": "::File",
+      "action": "replace_member",
+      "before": "def self.unlink: (*path file_name, ?recursive: bool) -> Integer\n",
+      "after": "def self.unlink: (*path file_name) -> Integer\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/file.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/file.rbs"
+      ]
+    },
+    {
+      "id": "gc.profiler.raw_data.options.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "gc.rbs",
+      "declaration": "::GC::Profiler",
+      "action": "replace_member",
+      "before": "def self.raw_data: (?limit: int?, ?since: int?) -> Array[Hash[Symbol, untyped]]?\n",
+      "after": "def self.raw_data: () -> Array[Hash[Symbol, untyped]]?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
+      ]
+    },
+    {
+      "id": "gc.start.global.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "gc.rbs",
+      "declaration": "::GC",
+      "action": "replace_member",
+      "before": "def self.start: (?immediate_sweep: boolish, ?immediate_mark: boolish, ?full_mark: boolish, ?global: boolish) -> nil\n",
+      "after": "def self.start: (?immediate_sweep: boolish, ?immediate_mark: boolish, ?full_mark: boolish) -> nil\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
+      ]
+    },
+    {
+      "id": "gc.garbage_collect.global.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "gc.rbs",
+      "declaration": "::GC",
+      "action": "replace_member",
+      "before": "def garbage_collect: (?immediate_sweep: boolish immediate_sweep, ?immediate_mark: boolish immediate_mark, ?full_mark: boolish full_mark, ?global: boolish global) -> nil\n",
+      "after": "def garbage_collect: (?immediate_sweep: boolish immediate_sweep, ?immediate_mark: boolish immediate_mark, ?full_mark: boolish full_mark) -> nil\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
+      ]
+    },
+    {
+      "id": "gc.stat.process.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "gc.rbs",
+      "declaration": "::GC",
+      "action": "replace_member",
+      "before": "def self.stat: (?Hash[Symbol, untyped]? hash) -> Hash[Symbol, untyped]\n             | (Symbol key) -> Integer\n             | (?Hash[Symbol, untyped]? hash, process: boolish) -> Hash[Symbol, untyped]\n             | (Symbol key, process: boolish) -> Integer\n",
+      "after": "def self.stat: (?Hash[Symbol, untyped]? hash) -> Hash[Symbol, untyped]\n             | (Symbol key) -> Integer\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/gc.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/gc.rbs"
+      ]
+    },
+    {
+      "id": "module.method_defined?.include_all.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "module.rbs",
+      "declaration": "::Module",
+      "action": "replace_member",
+      "before": "def method_defined?: (interned name, ?boolish inherit, ?boolish include_all) -> bool\n",
+      "after": "def method_defined?: (interned name, ?boolish inherit) -> bool\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/module.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/module.rbs"
+      ]
+    },
+    {
+      "id": "ractor.receive.timeout.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "replace_member",
+      "before": "def receive: (?timeout: Time::_Timeout?) -> untyped\n",
+      "after": "def receive: () -> untyped\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.receive.timeout.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "replace_member",
+      "before": "def self.receive: (?timeout: Time::_Timeout?) -> untyped\n",
+      "after": "def self.receive: () -> untyped\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.self.select.timeout.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor",
+      "action": "replace_member",
+      "before": "def self.select: (*Ractor | Port[untyped] ports) -> [ Ractor | Port[untyped], untyped ]\n               | (*Ractor | Port[untyped] ports, timeout: Time::_Timeout?) -> [ Ractor | Port[untyped], untyped ]?\n",
+      "after": "def self.select: (?) -> Array[untyped]\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "ractor.port.receive.timeout.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "ractor.rbs",
+      "declaration": "::Ractor::Port",
+      "action": "replace_member",
+      "before": "def receive: () -> T\n           | (timeout: Time::_Timeout?) -> T?\n",
+      "after": "def receive: () -> T\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/ractor.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/ractor.rbs"
+      ]
+    },
+    {
+      "id": "string.tr.hash.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "replace_member",
+      "before": "def tr: (selector source, string replacement) -> String\n      | (Hash[string, string] pairs) -> String\n",
+      "after": "def tr: (selector source, string replacement) -> String\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
+    },
+    {
+      "id": "string.tr!.hash.before_4.1",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "string.rbs",
+      "declaration": "::String",
+      "action": "replace_member",
+      "before": "def tr!: (selector source, string replacement) -> self?\n       | (Hash[string, string] pairs) -> self?\n",
+      "after": "def tr!: (selector source, string replacement) -> self?\n",
+      "evidence": [
+        "https://github.com/ruby/rbs/blob/v4.3.0/core/string.rbs",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/string.rbs"
+      ]
     }
   ]
 }
