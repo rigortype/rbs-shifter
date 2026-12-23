@@ -39,7 +39,8 @@ Checked on 2026-12-24.
 
 ## Work required before a production release
 
-- A human reviewer must approve the coverage review, including the decisions it
-  lists, before `unresolved` in `rules/core.json` is cleared.
-- The reviewer then assembles release evidence for the exact candidate manifest
-  and runs `release-check`. Nothing has been published.
+- The coverage review was approved on 2026-12-24 and `unresolved` in
+  `rules/core.json` is empty.
+- Each release candidate needs runtime and consumer results and an approved
+  evidence report for its exact manifest, checked with `release-check`.
+- The gem version is still a prerelease. Nothing has been published.

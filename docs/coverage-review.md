@@ -2,7 +2,7 @@
 
 Reviewed on 2026-12-24 against Source RBS 4.4.0, CRuby 3.3.14 and 3.4.13 on Linux x86_64 (official `ruby` container images, `linux/amd64`).
 
-This records the evidence for the coverage review that ADR-7 and ADR-8 require. A human reviewer must still approve it before `unresolved` in `rules/core.json` is cleared.
+This records the evidence for the coverage review that ADR-7 and ADR-8 require. USAMI Kenta approved it on 2026-12-24, including the decisions under "Decisions for the reviewer" and the limits under "Not reviewed", and `unresolved` in `rules/core.json` was cleared. A change to the rules, targets, or Source RBS needs a new review.
 
 An adversarial review of the first version of this document found four defects it had missed: a broken `monitor` library signature, two type aliases, and a wrong deprecation annotation. They are fixed, and the method below now covers what let them through. The limits under "Not reviewed" still apply, so this review does not prove that no difference remains.
 

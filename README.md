@@ -9,9 +9,10 @@ signature set per explicit target branch.
 This is a development prerelease, not a validated production release.
 The 123 shift rules cover the differences found by the
 [core coverage review](docs/coverage-review.md), including the Ruby 4.1
-signatures in RBS 4.4.0 that are shifted back for both targets. The review
-awaits human approval. `rules/core.json` lists the unresolved work, and
-`release-check` blocks publication while any item remains. Passing RBS validation alone does not
+signatures in RBS 4.4.0 that are shifted back for both targets. The review was
+approved on 2026-12-24. `release-check` still requires evidence for the exact
+manifest of each candidate, and nothing has been published.
+Passing RBS validation alone does not
 establish API coverage.
 
 The pinned Source RBS is 4.4.0. The target versions are CRuby 3.3.14 and 3.4.13;

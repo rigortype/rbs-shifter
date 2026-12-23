@@ -12,9 +12,7 @@
       "maintenance": "normal"
     }
   },
-  "unresolved": [
-    "A human reviewer has not approved docs/coverage-review.md, including leaving bundled RubyGems differences and upstream inaccuracies unshifted, keeping APIs promoted from standard libraries in core (ADR-28), and the areas it lists as not reviewed."
-  ],
+  "unresolved": [],
   "rules": [
     {
       "id": "array.rfind.before_4.0",
