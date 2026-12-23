@@ -38,6 +38,7 @@ Reflection reports existence, visibility, and parameter shape. It does not check
 | `Range#step` rejected a non-numeric step before 3.4 | 3.3 | `range.step.non_numeric.before_3.4` |
 | The `:strict_unused_block` warning category was added in 3.4 | 3.3 | `warning.category.strict_unused_block.before_3.4` |
 | `IO::Buffer` accepts the 128-bit integer types only from 4.0 | 3.3, 3.4 | `io.buffer.int128.before_4.0` |
+| `File::Stat#birthtime` is not implemented on Linux before 4.0 | 3.3, 3.4 | `file.stat.birthtime.before_4.0` |
 
 Corrections to earlier rules:
 
@@ -61,7 +62,7 @@ Corrections to earlier rules:
 
 ## Decisions for the reviewer
 
-- **`File::Stat#birthtime`.** Not implemented on Linux for 3.3 and 3.4; Ruby 4.0 added it through `statx`. It works on macOS on every version. No rule removes it yet. Linux x86_64 is the only guaranteed platform (ADR-24), so read strictly this is a defect there, and keeping the method needs an ADR on platform-dependent APIs rather than this note.
+- **`File::Stat#birthtime`.** Removed for both targets. It raises `NotImplementedError` on Linux for 3.3 and 3.4; Ruby 4.0 added it through `statx`. Linux x86_64 is the only guaranteed platform (ADR-24). The signature therefore rejects the method on macOS, where those Ruby versions do implement it. `File.birthtime` and `File#birthtime` work on Linux and stay.
 - **Bundled RubyGems.** RubyGems 3.5 and 3.6, bundled with the targets, still define deprecated APIs that RubyGems 4 removed, such as `Gem::Specification#has_rdoc`, `Gem::Platform.match`, and `Gem::ConfigMap`. Upstream declares none of them and RubyGems can be updated independently of Ruby, so no rule restores them.
 - **Promoted library APIs.** ADR-28 accepts that a checker cannot report a missing `require` for them, and that it accepts the constant `Thread::Monitor`.
 - **Upstream inaccuracies.** A signature that is wrong on a target and equally wrong on Ruby 4.0 is left as upstream wrote it. No ADR states this scope yet.
@@ -74,7 +75,7 @@ Corrections to earlier rules:
 
 ## Validation of the candidate
 
-- Tests: 93 runs, 897 assertions, 0 failures.
-- Runtime: all 122 probes pass on CRuby 3.3.14 and on 3.4.13, both `x86_64-linux`.
-- Consumer: `script/check-consumer.rb` ran Rigor 0.4.7 with RBS 4.4.0 on Ruby 4.0.10, `x86_64-linux`. All 18 cases pass on both targets, and the unshifted core gives the opposite answer where it should. Every definition builds with every library signature, except one: Rigor 0.4.7's core overlay redeclares `Enumerator::Lazy#collect`, which RBS 4.4.0 core now declares, so `Enumerator::Lazy` does not build under Rigor. The same failure occurs with the unshifted core, and the check fails because of it.
+- Tests: 93 runs, 901 assertions, 0 failures.
+- Runtime: all 123 probes pass on CRuby 3.3.14 and on 3.4.13, both `x86_64-linux`.
+- Consumer: `script/check-consumer.rb` ran Rigor 0.4.7 with RBS 4.4.0 on Ruby 4.0.10, `x86_64-linux`. All 19 cases pass on both targets, and the unshifted core gives the opposite answer where it should. Every definition builds with every library signature, except one: Rigor 0.4.7's core overlay redeclares `Enumerator::Lazy#collect`, which RBS 4.4.0 core now declares, so `Enumerator::Lazy` does not build under Rigor. The same failure occurs with the unshifted core, and the check fails because of it.
 - Rigor does not report unknown constants, calls on `untyped` receivers, `Integer#bit_count` on a literal, or the removed `capacity:` and `size:` keywords, so those rules have runtime evidence only (ADR-27).

@@ -7,7 +7,7 @@ signature set per explicit target branch.
 ## Current status
 
 This is a development prerelease, not a validated production release.
-The 122 shift rules cover the differences found by the
+The 123 shift rules cover the differences found by the
 [core coverage review](docs/coverage-review.md), including the Ruby 4.1
 signatures in RBS 4.4.0 that are shifted back for both targets. The review
 awaits human approval, and Rigor 0.4.7 cannot yet build every definition with

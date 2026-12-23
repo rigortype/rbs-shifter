@@ -29,6 +29,7 @@ CASES = [
   ['" x ".strip(" ")', %w[3.3 3.4]],
   ["Ractor.shareable_proc { 1 }", %w[3.3 3.4]],
   ["binding.implicit_parameters", %w[3.3 3.4]],
+  ['File.stat(".").birthtime', %w[3.3 3.4]],
   ["Warning[:strict_unused_block]", %w[3.3]],
   ["[1].fetch_values(0)", %w[3.3]],
   ["Warning.categories", %w[3.3]],
@@ -44,7 +45,7 @@ CASES = [
   ["ObjectSpace._id2ref(1.object_id)", []]
 ].freeze
 # The unshifted core accepts these lines and rejects all the others.
-DEFAULT_ACCEPTS = (0..11).to_a.freeze
+DEFAULT_ACCEPTS = (0..12).to_a.freeze
 # Diagnostics that show a signature was consulted.
 RULES = %w[call.undefined-method call.wrong-arity call.argument-type-mismatch].freeze
 

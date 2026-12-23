@@ -184,6 +184,8 @@ class CoreRulesTest < Minitest::Test
       refute environment.constant_decls.key?(RBS::TypeName.parse("::Encoding::UNICODE_VERSION")), target
       refute environment.constant_decls.key?(RBS::TypeName.parse("::Ruby::VERSION")), target
       assert_equal ["() -> bool"], method_types(target, "RubyVM::RJIT", :enabled?, singleton: true).map(&:to_s)
+      refute definition(target, "File::Stat").methods.key?(:birthtime), "#{target} File::Stat#birthtime needs statx support from Ruby 4.0"
+      assert definition(target, "File", singleton: true).methods.key?(:birthtime), "#{target} File.birthtime"
       assert_equal ["() -> nil"], method_types(target, "RubyVM::RJIT", :enable, singleton: true).map(&:to_s)
     end
   end

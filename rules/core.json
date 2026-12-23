@@ -14,7 +14,6 @@
   },
   "unresolved": [
     "Consumer validation fails on both targets: Rigor 0.4.7 cannot build Enumerator::Lazy with Source RBS 4.4.0 because its core overlay redeclares Enumerator::Lazy#collect. Rerun script/check-consumer.rb with a Rigor release that supports RBS 4.4.0.",
-    "File::Stat#birthtime is declared but not implemented on Linux x86_64 for either target. Remove it for the targets or record in an ADR why a platform-dependent method stays.",
     "A human reviewer has not approved docs/coverage-review.md, including leaving bundled RubyGems differences and upstream inaccuracies unshifted, keeping APIs promoted from standard libraries in core (ADR-28), and the areas it lists as not reviewed."
   ],
   "rules": [
@@ -2130,6 +2129,24 @@
         "https://docs.ruby-lang.org/en/4.0/IO/Buffer.html",
         "https://github.com/ruby/rbs/blob/v3.9.5/core/io/buffer.rbs",
         "https://github.com/ruby/rbs/blob/v4.4.0/core/io/buffer.rbs"
+      ]
+    },
+    {
+      "id": "file.stat.birthtime.before_4.0",
+      "targets": [
+        "3.3",
+        "3.4"
+      ],
+      "file": "file_stat.rbs",
+      "declaration": "::File::Stat",
+      "action": "remove_member",
+      "before": "def birthtime: () -> Time\n",
+      "evidence": [
+        "https://docs.ruby-lang.org/en/4.0/NEWS_md.html",
+        "https://docs.ruby-lang.org/en/3.3/File/Stat.html",
+        "https://docs.ruby-lang.org/en/3.4/File/Stat.html",
+        "https://github.com/ruby/ruby/blob/v3_4_13/file.c",
+        "https://github.com/ruby/rbs/blob/v4.4.0/core/file_stat.rbs"
       ]
     }
   ]

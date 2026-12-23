@@ -504,6 +504,12 @@ class RuntimeChecks
         assert(IO::Buffer.size_of(:u64) == 8 && IO::Buffer.size_of(:S64) == 8, "IO::Buffer.size_of differs for 64-bit types")
         %i[u128 U128 s128 S128].each { |type| rejects(ArgumentError) { IO::Buffer.size_of(type) } }
       },
+      "file.stat.birthtime.before_4.0" => -> {
+        stat = File.stat(__FILE__)
+        assert(!stat.respond_to?(:birthtime), "File::Stat#birthtime is unexpectedly implemented")
+        rejects(NotImplementedError) { stat.birthtime }
+        assert(File.birthtime(__FILE__).is_a?(Time), "File.birthtime differs")
+      },
       "range.step.non_numeric.before_3.4" => -> {
         assert((1..5).step(2).is_a?(Enumerator::ArithmeticSequence) && ("a".."e").step(2).to_a == %w[a c e], "Range#step with an integer differs")
         if @branch == "3.3"
