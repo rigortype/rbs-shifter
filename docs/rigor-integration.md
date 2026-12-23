@@ -1,6 +1,6 @@
 # Rigor integration
 
-Rigor replaces its default core signatures with a directory named by the `core_root:` key in `.rigor.yml` (ADR-20). The key is on Rigor's `master` (rigortype/rigor#2518) and not yet in a released Rigor. Rigor runs on its own supported Ruby, 4.0, and analyses an older target from there (ADR-27).
+Rigor replaces its default core signatures with a directory named by the `core_root:` key in `.rigor.yml` (ADR-20). The key was added in Rigor 0.4.7 (rigortype/rigor#2518). Rigor runs on its own supported Ruby, 4.0, and analyses an older target from there (ADR-27).
 
 An explicit branch selects the exact Target Ruby recorded in the packaged manifest:
 
@@ -25,5 +25,7 @@ core_root: /path/printed/by/rbs-shifter/path
 ```
 
 `rbs-shifter path --target 3.3` prints the directory after validating it. Rigor itself reads the directory without the catalog's checksum validation, so select it through `path` or `rigor-options` rather than by hand. The path points into the installed gem and changes with the gem version and Ruby installation. The directory must not be inside the project's signature paths; Rigor rejects an overlap.
+
+`script/check-consumer.rb ROOT BRANCH` runs Rigor against a packaged core with accept and reject cases, and against the unshifted core as a control. It requires the loaded RBS to be Source RBS and fails if any definition does not build. With Rigor 0.4.7 and RBS 4.4.0 it fails, because Rigor's core overlay redeclares `Enumerator::Lazy#collect`.
 
 Before claiming Rigor support, validate the integration on every packaged Target Ruby, including an assertion that default core definitions are absent and shifted signatures are actually used. Catalog unit tests verify selection and refusal behavior only; they do not establish full Rigor analysis compatibility. The guarantee covers core signature selection; ADR-27 lists the Rigor-side gaps outside it.

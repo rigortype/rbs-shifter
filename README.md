@@ -7,10 +7,13 @@ signature set per explicit target branch.
 ## Current status
 
 This is a development prerelease, not a validated production release.
-The shift rules cover selected Ruby 3.4 and 4.0 API differences. Full core
-coverage and real Rigor integration still need review and validation.
-`rules/core.json` lists the unresolved work, and `release-check` blocks publication
-while any item remains. Passing RBS validation alone does not establish API coverage.
+The 123 shift rules cover the differences found by the
+[core coverage review](docs/coverage-review.md), including the Ruby 4.1
+signatures in RBS 4.4.0 that are shifted back for both targets. The review
+awaits human approval, and Rigor 0.4.7 cannot yet build every definition with
+RBS 4.4.0. `rules/core.json` lists the unresolved work, and `release-check`
+blocks publication while any item remains. Passing RBS validation alone does not
+establish API coverage.
 
 The pinned Source RBS is 4.4.0. The target versions are CRuby 3.3.14 and 3.4.13;
 the initial platform guarantee is Linux x86_64. The source API baseline is Ruby
@@ -50,6 +53,22 @@ ruby script/check-runtime.rb build/data 3.4
 Each command must run under its selected target Ruby. The driver checks actual
 runtime behavior for the bundled rules. It does not prove full core coverage or
 Rigor compatibility.
+
+Check Rigor against each packaged core on Linux x86_64, under the Ruby that
+hosts Rigor and with RBS 4.4.0 in the same bundle:
+
+```sh
+RIGOR="bundle exec rigor" bundle exec ruby script/check-consumer.rb build/data 3.3
+RIGOR="bundle exec rigor" bundle exec ruby script/check-consumer.rb build/data 3.4
+```
+
+Compare a generated core with a running Ruby by reflection when reviewing
+coverage. The [coverage review](docs/coverage-review.md) describes the procedure:
+
+```sh
+bundle exec ruby script/audit-dump.rb build/data/3.4/core > audit-3.4.json
+ruby script/audit-runtime.rb audit-3.4.json
+```
 
 ## Ruby 4.1 preview target
 
@@ -101,8 +120,8 @@ is outside the initial core guarantee.
 ## Rigor integration
 
 See [the integration contract](docs/rigor-integration.md). Rigor replaces its
-default core with the directory named by `core_root:` in `.rigor.yml`; the key is
-on Rigor's `master` and not yet released. Rigor runs on Ruby 4.0 and analyses an
+default core with the directory named by `core_root:` in `.rigor.yml`, available
+since Rigor 0.4.7. Rigor runs on Ruby 4.0 and analyses an
 older target from there. `rigor-options` prints the `core_root` and `target_ruby`
 values for a branch on any Ruby; it does not call Rigor.
 
