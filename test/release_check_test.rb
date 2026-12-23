@@ -100,4 +100,18 @@ class ReleaseCheckTest < Minitest::Test
     error = assert_raises(RBS::Shifter::Error) { check }
     assert_match(/Publication blocked for preview or development Ruby targets/, error.message)
   end
+
+  def test_missing_or_invalid_source_ruby_raises_shifter_error
+    manifest_path = @root.join("manifest.json")
+    manifest = JSON.parse(manifest_path.read)
+    [nil, "not-a-version", 4.0].each do |bad|
+      bad.nil? ? manifest.delete("source_ruby") : manifest["source_ruby"] = bad
+      manifest_text = JSON.generate(manifest)
+      manifest_path.write(manifest_text)
+      @report["manifest_sha256"] = Digest::SHA256.hexdigest(manifest_text)
+
+      error = assert_raises(RBS::Shifter::Error) { check }
+      assert_match(/Invalid source_ruby metadata/, error.message)
+    end
+  end
 end

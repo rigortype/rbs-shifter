@@ -9,7 +9,11 @@ module RBS
         catalog = Catalog.new(root: root)
         manifest_text = root.join("manifest.json").read
         manifest = JSON.parse(manifest_text)
-        source_ruby = Gem::Version.new(manifest.fetch("source_ruby"))
+        source_ruby_text = manifest["source_ruby"]
+        unless source_ruby_text.is_a?(String) && Catalog::VERSION.match?(source_ruby_text)
+          raise Error, "Invalid source_ruby metadata in manifest"
+        end
+        source_ruby = Gem::Version.new(source_ruby_text)
         if manifest.fetch("targets").values.any? do |entry|
              Catalog::PREVIEW_VERSION.match?(entry.fetch("ruby_version")) ||
                entry.key?("ruby_revision") ||

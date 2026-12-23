@@ -88,6 +88,8 @@ class GeneratorTest < Minitest::Test
     end
     object_space = builder.build_singleton(RBS::TypeName.parse("::ObjectSpace"))
     assert object_space.methods.fetch(:garbage_collect).method_types.any? { |type| type.type.optional_keywords.key?(:global) }
+    object_space_instance = builder.build_instance(RBS::TypeName.parse("::ObjectSpace"))
+    assert object_space_instance.methods.fetch(:garbage_collect).method_types.any? { |type| type.type.optional_keywords.key?(:global) }
 
     stable_rules = RBS::Shifter::RuleSet.new(path: RBS::Shifter::ROOT.join("rules/core.json"))
     assert_equal %w[3.3 3.4], stable_rules.targets.keys.sort

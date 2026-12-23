@@ -56,6 +56,20 @@
       ],
       "before": "def self.garbage_collect: (?full_mark: bool, ?immediate_mark: bool, ?immediate_sweep: bool) -> void\n",
       "after": "def self.garbage_collect: (?full_mark: bool, ?immediate_mark: bool, ?immediate_sweep: bool, ?global: bool) -> void\n"
+    },
+    {
+      "id": "object_space.instance.garbage_collect.global.4.1-master",
+      "targets": [
+        "4.1"
+      ],
+      "file": "object_space.rbs",
+      "declaration": "::ObjectSpace",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/gc.rb"
+      ],
+      "before": "def garbage_collect: (?full_mark: bool, ?immediate_mark: bool, ?immediate_sweep: bool) -> void\n",
+      "after": "def garbage_collect: (?full_mark: bool, ?immediate_mark: bool, ?immediate_sweep: bool, ?global: bool) -> void\n"
     }
   ]
 }
