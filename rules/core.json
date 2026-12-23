@@ -13,7 +13,6 @@
     }
   },
   "unresolved": [
-    "Consumer validation fails on both targets: Rigor 0.4.7 cannot build Enumerator::Lazy with Source RBS 4.4.0 because its core overlay redeclares Enumerator::Lazy#collect. Rerun script/check-consumer.rb with a Rigor release that supports RBS 4.4.0.",
     "A human reviewer has not approved docs/coverage-review.md, including leaving bundled RubyGems differences and upstream inaccuracies unshifted, keeping APIs promoted from standard libraries in core (ADR-28), and the areas it lists as not reviewed."
   ],
   "rules": [

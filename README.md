@@ -10,9 +10,8 @@ This is a development prerelease, not a validated production release.
 The 123 shift rules cover the differences found by the
 [core coverage review](docs/coverage-review.md), including the Ruby 4.1
 signatures in RBS 4.4.0 that are shifted back for both targets. The review
-awaits human approval, and Rigor 0.4.7 cannot yet build every definition with
-RBS 4.4.0. `rules/core.json` lists the unresolved work, and `release-check`
-blocks publication while any item remains. Passing RBS validation alone does not
+awaits human approval. `rules/core.json` lists the unresolved work, and
+`release-check` blocks publication while any item remains. Passing RBS validation alone does not
 establish API coverage.
 
 The pinned Source RBS is 4.4.0. The target versions are CRuby 3.3.14 and 3.4.13;

@@ -77,5 +77,6 @@ Corrections to earlier rules:
 
 - Tests: 93 runs, 901 assertions, 0 failures.
 - Runtime: all 123 probes pass on CRuby 3.3.14 and on 3.4.13, both `x86_64-linux`.
-- Consumer: `script/check-consumer.rb` ran Rigor 0.4.7 with RBS 4.4.0 on Ruby 4.0.10, `x86_64-linux`. All 19 cases pass on both targets, and the unshifted core gives the opposite answer where it should. Every definition builds with every library signature, except one: Rigor 0.4.7's core overlay redeclares `Enumerator::Lazy#collect`, which RBS 4.4.0 core now declares, so `Enumerator::Lazy` does not build under Rigor. The same failure occurs with the unshifted core, and the check fails because of it.
+- Consumer: `script/check-consumer.rb` passes on both targets with Rigor 0.5.1 and RBS 4.4.0 on Ruby 4.0.10, `x86_64-linux`. All 18 cases pass, the unshifted core gives the opposite answer for each, and every definition builds with every library signature.
 - Rigor does not report unknown constants, calls on `untyped` receivers, `Integer#bit_count` on a literal, or the removed `capacity:` and `size:` keywords, so those rules have runtime evidence only (ADR-27).
+- Rigor 0.5.1 loads its core overlays whatever the target. They accept any `Range#step` argument, and declare `#source_range`, `IO::Buffer#bit_count`, and the `global:` keyword of `ObjectSpace.garbage_collect`, which Ruby 4.1 adds. Rigor therefore does not report those on 3.3 or 3.4, and the matching rules have runtime evidence only (ADR-27).

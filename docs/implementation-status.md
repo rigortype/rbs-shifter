@@ -33,15 +33,12 @@ Checked on 2026-12-24.
   with its Target Ruby by reflection, with older upstream signatures, and with
   the Ruby 3.4 and 4.0 NEWS. Every difference it found has a rule or a recorded
   reason. It lists what it did not review.
-- `script/check-consumer.rb` ran Rigor 0.4.7 with RBS 4.4.0 on Ruby 4.0.10 on
-  Linux x86_64. All 19 accept and reject cases passed on both targets. The check
-  fails overall because `Enumerator::Lazy` does not build; see below.
+- `script/check-consumer.rb` passed on both targets with Rigor 0.5.1 and RBS
+  4.4.0 on Ruby 4.0.10 on Linux x86_64: 18 accept and reject cases, and every
+  definition built with every library signature. CI does not run this check.
 
 ## Work required before a production release
 
-- Rigor 0.4.7's core overlay redeclares `Enumerator::Lazy#collect`, which RBS
-  4.4.0 core declares. Consumer validation needs a Rigor release that supports
-  RBS 4.4.0, then a rerun of `script/check-consumer.rb` on both targets.
 - A human reviewer must approve the coverage review, including the decisions it
   lists, before `unresolved` in `rules/core.json` is cleared.
 - The reviewer then assembles release evidence for the exact candidate manifest

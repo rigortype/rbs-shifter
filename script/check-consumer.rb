@@ -23,6 +23,8 @@ require "tmpdir"
 # [source line, targets that must reject it]. Other targets must accept it.
 # Every line is valid on one Ruby and invalid on another, so the unshifted core
 # gives the opposite answer for at least one target.
+# A rule that Rigor's own core overlay overrides has no case here: the overlay
+# accepts any `Range#step` argument, so the 3.3 rule has runtime evidence only.
 CASES = [
   ["[1, 2].rfind { |value| value > 1 }", %w[3.3 3.4]],
   ["Math.log1p(1.0)", %w[3.3 3.4]],
@@ -36,7 +38,6 @@ CASES = [
   ["Ractor.main?", %w[3.3]],
   ['"a".append_as_bytes("b")', %w[3.3]],
   ["Thread.each_caller_location(1) { |location| location }", %w[3.3]],
-  ['(1..2).step("a") { |value| value }', %w[3.3]],
   ["Ractor.yield(1)", []],
   ["Ractor.new { 1 }.take", []],
   ["Ractor.new { 1 }.close_incoming", []],
@@ -45,7 +46,7 @@ CASES = [
   ["ObjectSpace._id2ref(1.object_id)", []]
 ].freeze
 # The unshifted core accepts these lines and rejects all the others.
-DEFAULT_ACCEPTS = (0..12).to_a.freeze
+DEFAULT_ACCEPTS = (0..11).to_a.freeze
 # Diagnostics that show a signature was consulted.
 RULES = %w[call.undefined-method call.wrong-arity call.argument-type-mismatch].freeze
 
