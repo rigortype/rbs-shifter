@@ -386,7 +386,7 @@ class RuntimeChecks
         assert(!Thread.const_defined?(:Monitor, false), "Thread::Monitor unexpectedly defined")
       },
       "monitor.alias.before_4.1" => -> {
-        assert(system(RbConfig.ruby, "--disable-gems", "-e", "exit(Object.const_defined?(:Monitor) ? 1 : 0)"), "Monitor unexpectedly defined in core")
+        assert(system({ "RUBYOPT" => nil }, RbConfig.ruby, "--disable-gems", "-e", "exit(Object.const_defined?(:Monitor) ? 1 : 0)"), "Monitor unexpectedly defined in core")
       },
       "ruby.source_range.before_4.1" => -> {
         assert(!Object.const_defined?(:Ruby) || !Ruby.const_defined?(:SourceRange), "Ruby::SourceRange unexpectedly defined")
