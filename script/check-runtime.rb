@@ -6,6 +6,7 @@ require "digest"
 require "pathname"
 require "rbconfig"
 require "timeout"
+require "tmpdir"
 
 class RuntimeChecks
   class Failure < StandardError; end
@@ -274,7 +275,10 @@ class RuntimeChecks
       "enumerator.lazy.tap_each.before_4.1" => -> { absent([].lazy, :tap_each) },
       "gc.profiler.configure.before_4.1" => -> { absent(GC::Profiler, :configure) },
       "env.fetch_values.before_4.1" => -> { absent(ENV, :fetch_values) },
-      "kernel.autoload_relative.before_4.1" => -> { absent(Kernel, :autoload_relative) },
+      "kernel.autoload_relative.before_4.1" => -> {
+        absent(Kernel, :autoload_relative)
+        absent(Object.new, :autoload_relative)
+      },
       "module.autoload_relative.before_4.1" => -> { absent(Module.new, :autoload_relative) },
       "module.descendants.before_4.1" => -> { absent(Module.new, :descendants) },
       "match_data.integer_at.before_4.1" => -> { absent(/a/.match("a"), :integer_at) },
@@ -287,39 +291,125 @@ class RuntimeChecks
       "ruby_vm.iseq.node_id.before_4.1" => -> { absent(RubyVM::InstructionSequence.compile("1"), :node_id) },
       "ruby_vm.iseq.source_hash.before_4.1" => -> { absent(RubyVM::InstructionSequence.compile("1"), :source_hash) },
       "ruby_vm.yjit.max_compile_time_ns.before_4.1" => -> {
-        absent(RubyVM::YJIT, :max_compile_time_ns) if defined?(RubyVM::YJIT)
+        assert(defined?(RubyVM::YJIT), "RubyVM::YJIT is not defined")
+        absent(RubyVM::YJIT, :max_compile_time_ns)
       },
       "ruby_vm.yjit.max_compile_time_ns=.before_4.1" => -> {
-        absent(RubyVM::YJIT, :max_compile_time_ns=) if defined?(RubyVM::YJIT)
+        assert(defined?(RubyVM::YJIT), "RubyVM::YJIT is not defined")
+        absent(RubyVM::YJIT, :max_compile_time_ns=)
       },
       "ruby_vm.yjit.total_compile_time_ns.before_4.1" => -> {
-        absent(RubyVM::YJIT, :total_compile_time_ns) if defined?(RubyVM::YJIT)
+        assert(defined?(RubyVM::YJIT), "RubyVM::YJIT is not defined")
+        absent(RubyVM::YJIT, :total_compile_time_ns)
       },
       "errors.abstract_method_error.before_4.1" => -> {
         assert(!Object.const_defined?(:AbstractMethodError), "AbstractMethodError unexpectedly defined")
       },
-      "array.find_index.offset.before_4.1" => -> { rejects(ArgumentError) { [1, 2].find_index(1, offset: 0) } },
-      "array.rindex.offset.before_4.1" => -> { rejects(ArgumentError) { [1, 2].rindex(1, offset: 0) } },
-      "dir.mkdir.keywords.before_4.1" => -> { rejects(TypeError) { Dir.mkdir("/tmp/rbs-shifter-nonexistent", parents: false) } },
-      "dir.delete.keywords.before_4.1" => -> {
-        %i[delete rmdir unlink].each do |name|
-          rejects(ArgumentError) { Dir.public_send(name, "/tmp/rbs-shifter-nonexistent", parents: false) }
+      "array.find_index.offset.before_4.1" => -> {
+        %i[find_index index].each do |name|
+          assert([1, 2, 1].public_send(name, 1) == 0, "Array##{name} result differs")
+          rejects(ArgumentError) { [1, 2].public_send(name, 1, offset: 0) }
         end
       },
-      "file.unlink.recursive.before_4.1" => -> { rejects(TypeError) { File.unlink("/tmp/rbs-shifter-nonexistent", recursive: false) } },
-      "gc.profiler.raw_data.options.before_4.1" => -> { rejects(ArgumentError) { GC::Profiler.raw_data(limit: 1) } },
-      "gc.start.global.before_4.1" => -> { rejects(ArgumentError) { GC.start(global: false) } },
-      "gc.garbage_collect.global.before_4.1" => -> { rejects(ArgumentError) { Class.new { include GC }.new.__send__(:garbage_collect, global: false) } },
+      "array.rindex.offset.before_4.1" => -> {
+        assert([1, 2, 1].rindex(1) == 2, "Array#rindex result differs")
+        rejects(ArgumentError) { [1, 2].rindex(1, offset: 0) }
+      },
+      "dir.mkdir.keywords.before_4.1" => -> {
+        Dir.mktmpdir("rbs-shifter-dir") do |dir|
+          target = File.join(dir, "child")
+          rejects(TypeError) { Dir.mkdir(target, parents: false) }
+          rejects(TypeError) { Dir.mkdir(target, perm: 0o755) }
+          rejects(TypeError) { Dir.mkdir(target, nil) }
+        end
+      },
+      "dir.delete.keywords.before_4.1" => -> {
+        Dir.mktmpdir("rbs-shifter-dir") do |dir|
+          target = File.join(dir, "missing")
+          %i[delete rmdir unlink].each do |name|
+            rejects(ArgumentError) { Dir.public_send(name, target, parents: false) }
+            rejects(ArgumentError) { Dir.public_send(name, target, ignore_non_empty: true) }
+          end
+        end
+      },
+      "file.unlink.recursive.before_4.1" => -> {
+        Dir.mktmpdir("rbs-shifter-file") do |dir|
+          target = File.join(dir, "missing")
+          %i[unlink delete].each do |name|
+            rejects(TypeError) { File.public_send(name, target, recursive: false) }
+          end
+        end
+      },
+      "gc.profiler.raw_data.options.before_4.1" => -> {
+        rejects(ArgumentError) { GC::Profiler.raw_data(limit: 1) }
+        rejects(ArgumentError) { GC::Profiler.raw_data(since: 0) }
+      },
+      "gc.start.global.before_4.1" => -> {
+        error = captured { GC.start(global: false) }
+        assert(error.is_a?(ArgumentError) && error.message.include?("global"), "expected unknown keyword :global, got #{error.inspect}")
+      },
+      "gc.garbage_collect.global.before_4.1" => -> {
+        error = captured { Class.new { include GC }.new.__send__(:garbage_collect, global: false) }
+        assert(error.is_a?(ArgumentError) && error.message.include?("global"), "expected unknown keyword :global, got #{error.inspect}")
+      },
       "gc.stat.process.before_4.1" => -> { rejects(ArgumentError) { GC.stat(:count, process: false) } },
       "module.method_defined?.include_all.before_4.1" => -> { rejects(ArgumentError) { String.method_defined?(:size, true, true) } },
       "ractor.receive.timeout.before_4.1" => -> { assert(Ractor.instance_method(:receive).arity == 0, "Ractor#receive arity differs") },
       "ractor.self.receive.timeout.before_4.1" => -> { rejects(ArgumentError) { Ractor.receive(timeout: 0) } },
-      "ractor.self.select.timeout.before_4.1" => -> { rejects(ArgumentError) { Ractor.select(timeout: 0) } },
+      "ractor.self.select.timeout.before_4.1" => -> {
+        error = captured { Ractor.select(Ractor.current, timeout: 0) }
+        assert(error.is_a?(ArgumentError) && error.message.include?("timeout"), "expected unknown keyword :timeout, got #{error.inspect}")
+      },
       "ractor.port.receive.timeout.before_4.1" => -> {
         assert(!Ractor.const_defined?(:Port), "Ractor::Port unexpectedly defined")
       },
       "string.tr.hash.before_4.1" => -> { rejects(ArgumentError) { "abc".tr({ "a" => "b" }) } },
-      "string.tr!.hash.before_4.1" => -> { rejects(ArgumentError) { (+"abc").tr!({ "a" => "b" }) } }
+      "string.tr!.hash.before_4.1" => -> { rejects(ArgumentError) { (+"abc").tr!({ "a" => "b" }) } },
+      "io.buffer.before_4.1" => -> {
+        assert(IO::Buffer.const_defined?(:LOCKED), "IO::Buffer::LOCKED missing")
+        assert(!IO::Buffer.const_defined?(:Storage), "IO::Buffer::Storage unexpectedly defined")
+        assert(!IO::Buffer.const_defined?(:Slice), "IO::Buffer::Slice unexpectedly defined")
+        assert(!IO::Buffer.const_defined?(:MAP_ALIGNMENT), "IO::Buffer::MAP_ALIGNMENT unexpectedly defined")
+        assert(!IO::Buffer.const_defined?(:VERSION), "IO::Buffer::VERSION unexpectedly defined")
+        buf = IO::Buffer.new(16)
+        %i[external? internal? mapped? private? shared? resize transfer free].each do |name|
+          assert(buf.respond_to?(name), "IO::Buffer##{name} missing")
+        end
+        %i[advance bit_count source].each { |name| absent(buf, name) }
+        assert(buf.slice.instance_of?(IO::Buffer), "IO::Buffer#slice must return IO::Buffer")
+        buf.free
+      },
+      "thread.monitor.before_4.1" => -> {
+        assert(!Thread.const_defined?(:Monitor, false), "Thread::Monitor unexpectedly defined")
+      },
+      "thread.monitor.condition_variable.before_4.1" => -> {
+        assert(!Thread.const_defined?(:Monitor, false), "Thread::Monitor unexpectedly defined")
+      },
+      "monitor.alias.before_4.1" => -> {
+        assert(!Object.const_defined?(:Monitor), "Monitor unexpectedly defined in core") unless $LOADED_FEATURES.any? { |f| f.end_with?("/monitor.rb") }
+      },
+      "ruby.source_range.before_4.1" => -> {
+        assert(!Object.const_defined?(:Ruby) || !Ruby.const_defined?(:SourceRange), "Ruby::SourceRange unexpectedly defined")
+      },
+      "dir.entry_type.before_4.1" => -> {
+        absent(Dir, :scan)
+      },
+      "class.initialize.before_4.1" => -> {
+        assert(Class.private_instance_methods(false).include?(:initialize), "Class#initialize missing")
+        assert(Class.new(Array) < Array, "Class.new(superclass) failed")
+      },
+      "hash.ruby2_keywords_hash.before_4.1" => -> {
+        assert(Hash.respond_to?(:ruby2_keywords_hash), "Hash.ruby2_keywords_hash missing")
+      },
+      "hash.ruby2_keywords_hash?.before_4.1" => -> {
+        assert(Hash.respond_to?(:ruby2_keywords_hash?), "Hash.ruby2_keywords_hash? missing")
+      },
+      "module.ruby2_keywords.before_4.1" => -> {
+        assert(Module.private_instance_methods(false).include?(:ruby2_keywords), "Module#ruby2_keywords missing")
+      },
+      "proc.ruby2_keywords.before_4.1" => -> {
+        assert(Proc.instance_methods(false).include?(:ruby2_keywords), "Proc#ruby2_keywords missing")
+      }
     }
     %i[bit_clear bit_count bit_flip bit_get bit_index bit_put bit_set bit_set?
        bitwise_and bitwise_and! bitwise_not bitwise_not! bitwise_or bitwise_or!

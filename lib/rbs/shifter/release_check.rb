@@ -9,8 +9,11 @@ module RBS
         catalog = Catalog.new(root: root)
         manifest_text = root.join("manifest.json").read
         manifest = JSON.parse(manifest_text)
+        source_ruby = Gem::Version.new(manifest.fetch("source_ruby"))
         if manifest.fetch("targets").values.any? do |entry|
-             Catalog::PREVIEW_VERSION.match?(entry.fetch("ruby_version")) || entry.key?("ruby_revision")
+             Catalog::PREVIEW_VERSION.match?(entry.fetch("ruby_version")) ||
+               entry.key?("ruby_revision") ||
+               Gem::Version.new(entry.fetch("ruby_version")) >= source_ruby
            end
           raise Error, "Publication blocked for preview or development Ruby targets"
         end

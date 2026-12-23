@@ -80,7 +80,22 @@ class ReleaseCheckTest < Minitest::Test
     manifest_path = @root.join("manifest.json")
     manifest = JSON.parse(manifest_path.read)
     manifest["targets"]["3.3"]["ruby_revision"] = "070e09817693ea8a08d6f5fc9d3221a1ff963513"
-    manifest_path.write(JSON.generate(manifest))
+    manifest_text = JSON.generate(manifest)
+    manifest_path.write(manifest_text)
+    @report["manifest_sha256"] = Digest::SHA256.hexdigest(manifest_text)
+
+    error = assert_raises(RBS::Shifter::Error) { check }
+    assert_match(/Publication blocked for preview or development Ruby targets/, error.message)
+  end
+
+  def test_numeric_version_at_or_above_source_ruby_blocks_release
+    manifest_path = @root.join("manifest.json")
+    manifest = JSON.parse(manifest_path.read)
+    manifest["targets"]["4.1"] = manifest["targets"].fetch("3.3").merge("ruby_version" => "4.1.0", "core" => "4.1/core")
+    manifest_text = JSON.generate(manifest)
+    manifest_path.write(manifest_text)
+    @report["manifest_sha256"] = Digest::SHA256.hexdigest(manifest_text)
+    @report["targets"]["4.1"] = @report["targets"].fetch("3.3").merge("ruby_version" => "4.1.0")
 
     error = assert_raises(RBS::Shifter::Error) { check }
     assert_match(/Publication blocked for preview or development Ruby targets/, error.message)

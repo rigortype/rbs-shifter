@@ -11,7 +11,7 @@
   },
   "unresolved": [
     "This preview is based on Ruby master commit 070e09817693ea8a08d6f5fc9d3221a1ff963513. It covers the selected API differences only; full core API coverage is unreviewed.",
-    "Review remaining Ruby 4.1 changes, especially Ractor object-space behavior and the Fiber scheduler's required fiber_interrupt hook.",
+    "Review remaining Ruby 4.1 changes, especially Ractor object-space behavior, the Fiber scheduler's required fiber_interrupt hook, and #syntax_tree on Method, UnboundMethod, Proc, and Thread::Backtrace::Location.",
     "Full native and Rigor consumer validation for this development target remain outstanding."
   ],
   "rules": [
@@ -42,6 +42,20 @@
       ],
       "before": "%a{annotate:rdoc:copy:ENV.fetch_values}\ndef fetch_values: (*String names) -> ::Array[String]\n                | [X] (*String names) { (String name) -> X } -> ::Array[String | X]\n",
       "after": "%a{annotate:rdoc:copy:ENV.fetch_values}\ndef fetch_values: (*string names) -> ::Array[String]\n                | [X] (*string names) { (String name) -> X } -> ::Array[String | X]\n"
+    },
+    {
+      "id": "object_space.garbage_collect.global.4.1-master",
+      "targets": [
+        "4.1"
+      ],
+      "file": "object_space.rbs",
+      "declaration": "::ObjectSpace",
+      "action": "replace_member",
+      "evidence": [
+        "https://github.com/ruby/ruby/blob/070e09817693ea8a08d6f5fc9d3221a1ff963513/gc.rb"
+      ],
+      "before": "def self.garbage_collect: (?full_mark: bool, ?immediate_mark: bool, ?immediate_sweep: bool) -> void\n",
+      "after": "def self.garbage_collect: (?full_mark: bool, ?immediate_mark: bool, ?immediate_sweep: bool, ?global: bool) -> void\n"
     }
   ]
 }

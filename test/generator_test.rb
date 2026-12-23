@@ -86,6 +86,8 @@ class GeneratorTest < Minitest::Test
     env.methods.fetch(:fetch_values).method_types.each do |type|
       assert_equal "::string", type.type.rest_positionals.type.to_s
     end
+    object_space = builder.build_singleton(RBS::TypeName.parse("::ObjectSpace"))
+    assert object_space.methods.fetch(:garbage_collect).method_types.any? { |type| type.type.optional_keywords.key?(:global) }
 
     stable_rules = RBS::Shifter::RuleSet.new(path: RBS::Shifter::ROOT.join("rules/core.json"))
     assert_equal %w[3.3 3.4], stable_rules.targets.keys.sort

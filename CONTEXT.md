@@ -11,7 +11,7 @@ The type signatures supplied by the ruby/rbs project.
 The exact CRuby version whose APIs the shifted signatures describe.
 
 **Preview target**:
-An exact CRuby preview release used to evaluate changes before stable support.
+An exact CRuby preview release or pinned development commit used to evaluate changes before stable support.
 
 **Source RBS**:
 The exact stable RBS release that supplies the upstream signatures for a shift.
