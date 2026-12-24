@@ -4,26 +4,31 @@ require_relative "test_helper"
 
 class CoreRulesTest < Minitest::Test
   def self.builders
-    @builders ||= begin
+    @builders ||= shifted_roots.to_h do |target, root|
+      loader = RBS::EnvironmentLoader.new(core_root: root)
+      environment = RBS::Environment.from_loader(loader).resolve_type_names
+      [target, RBS::DefinitionBuilder.new(env: environment)]
+    end
+  end
+
+  def self.shifted_roots
+    @shifted_roots ||= begin
       rules = RBS::Shifter::RuleSet.new(path: RBS::Shifter::ROOT / "rules/core.json")
       source_root = RBS::EnvironmentLoader::DEFAULT_CORE_ROOT
       files = source_root.glob("**/*.rbs").to_h do |path|
         [path.relative_path_from(source_root).to_s, path.read]
       end
+      base = Pathname(Dir.mktmpdir("shifted-core"))
+      Minitest.after_run { FileUtils.remove_entry(base) }
       %w[3.3 3.4].to_h do |target|
         shifted = RBS::Shifter::Transformer.new(rules: rules.rules).transform(files: files, target: target)
-        builder = Dir.mktmpdir("shifted-core-#{target}") do |directory|
-          root = Pathname(directory)
-          shifted.each do |path, source|
-            destination = root / path
-            destination.dirname.mkpath
-            destination.write(source)
-          end
-          loader = RBS::EnvironmentLoader.new(core_root: root)
-          environment = RBS::Environment.from_loader(loader).resolve_type_names
-          RBS::DefinitionBuilder.new(env: environment)
+        root = base / target
+        shifted.each do |path, source|
+          destination = root / path
+          destination.dirname.mkpath
+          destination.write(source)
         end
-        [target, builder]
+        [target, root]
       end
     end
   end
@@ -142,12 +147,133 @@ class CoreRulesTest < Minitest::Test
     end
   end
 
+  def test_ractor_keeps_the_api_from_before_the_ruby_40_redesign
+    %w[3.3 3.4].each do |target|
+      instance = definition(target, "Ractor").methods
+      singleton = definition(target, "Ractor", singleton: true).methods
+      %i[default_port join monitor unmonitor value].each { |name| refute instance.key?(name), "#{target} Ractor##{name}" }
+      %i[shareable_proc shareable_lambda].each { |name| refute singleton.key?(name), "#{target} Ractor.#{name}" }
+      %i[close_incoming close_outgoing take].each do |name|
+        assert_equal :public, instance.fetch(name).accessibility, "#{target} Ractor##{name}"
+      end
+      assert_equal ["() -> bool"], method_types(target, "Ractor", :close_incoming).map(&:to_s)
+      assert_equal ["() -> untyped"], method_types(target, "Ractor", :take).map(&:to_s)
+      assert_equal ["(untyped obj, ?move: ::boolish) -> untyped"], method_types(target, "Ractor", :yield, singleton: true).map(&:to_s)
+      assert_equal ["() { (untyped) -> ::boolish } -> untyped"], method_types(target, "Ractor", :receive_if, singleton: true).map(&:to_s)
+      assert_equal ["(*::Ractor ractors, ?move: ::boolish, ?yield_value: untyped) -> [ ::Ractor | ::Symbol, untyped ]"],
+                   method_types(target, "Ractor", :select, singleton: true).map(&:to_s)
+      error = assert_raises(RuntimeError) { definition(target, "Ractor::Port") }
+      assert_match(/Unknown name for build_instance: ::Ractor::Port/, error.message)
+    end
+  end
+
+  def test_ractor_local_storage_class_methods_are_absent_only_from_33
+    %i[_require [] []= main? store_if_absent].each do |name|
+      refute definition("3.3", "Ractor", singleton: true).methods.key?(name), "3.3 Ractor.#{name}"
+      assert definition("3.4", "Ractor", singleton: true).methods.key?(name), "3.4 Ractor.#{name}"
+    end
+    %i[[] []=].each do |name|
+      assert_empty definition("3.3", "Ractor").methods.fetch(name).annotations, "3.3 Ractor##{name}"
+      refute_empty definition("3.4", "Ractor").methods.fetch(name).annotations, "3.4 Ractor##{name}"
+    end
+  end
+
+  def test_ruby_40_constants_are_absent_and_rjit_is_restored
+    %w[3.3 3.4].each do |target|
+      environment = self.class.builders.fetch(target).env
+      refute environment.constant_decls.key?(RBS::TypeName.parse("::Encoding::UNICODE_VERSION")), target
+      refute environment.constant_decls.key?(RBS::TypeName.parse("::Ruby::VERSION")), target
+      assert_equal ["() -> bool"], method_types(target, "RubyVM::RJIT", :enabled?, singleton: true).map(&:to_s)
+      refute definition(target, "File::Stat").methods.key?(:birthtime), "#{target} File::Stat#birthtime needs statx support from Ruby 4.0"
+      assert definition(target, "File", singleton: true).methods.key?(:birthtime), "#{target} File.birthtime"
+      assert_equal ["() -> nil"], method_types(target, "RubyVM::RJIT", :enable, singleton: true).map(&:to_s)
+    end
+  end
+
+  def test_ruby_34_changes_outside_news_highlights_are_target_specific
+    refined = definition("3.3", "Refinement").methods.fetch(:refined_class)
+    assert_equal :public, refined.accessibility
+    assert_equal ["() -> ::Module"], refined.method_types.map(&:to_s)
+    assert_equal ["deprecated: Use #target instead"], refined.annotations.map(&:string)
+    refute definition("3.4", "Refinement").methods.key?(:refined_class)
+
+    refute definition("3.3", "RubyVM::AbstractSyntaxTree::Node").methods.key?(:locations)
+    assert definition("3.4", "RubyVM::AbstractSyntaxTree::Node").methods.key?(:locations)
+    error = assert_raises(RuntimeError) { definition("3.3", "RubyVM::AbstractSyntaxTree::Location") }
+    assert_match(/Unknown name for build_instance/, error.message)
+    assert definition("3.4", "RubyVM::AbstractSyntaxTree::Location")
+
+    assert_equal ["() { (::Thread::Backtrace::Location) -> void } -> nil"],
+                 method_types("3.3", "Thread", :each_caller_location, singleton: true).map(&:to_s)
+    assert_equal 3, method_types("3.4", "Thread", :each_caller_location, singleton: true).length
+
+    assert_equal ["(?::Numeric | ::int) -> (::Enumerator::ArithmeticSequence | ::Enumerator[E, self])",
+                  "(?::Numeric | ::int) { (E element) -> void } -> self"], method_types("3.3", "Range", :step).map(&:to_s)
+    assert_equal 4, method_types("3.4", "Range", :step).length
+  end
+
+  def test_type_aliases_exclude_values_added_after_the_target
+    category = ->(target) { self.class.builders.fetch(target).env.type_alias_decls.fetch(RBS::TypeName.parse("::Warning::category")).decl.type.to_s }
+    assert_equal ":deprecated | :experimental | :performance", category.call("3.3")
+    assert_equal ":deprecated | :experimental | :performance | :strict_unused_block", category.call("3.4")
+    %w[3.3 3.4].each do |target|
+      type = self.class.builders.fetch(target).env.type_alias_decls.fetch(RBS::TypeName.parse("::IO::Buffer::int_get_type")).decl.type.to_s
+      assert_includes type, ":S64", target
+      refute_match(/128/, type, target)
+    end
+  end
+
+  # Every Source RBS library signature must still build on a shifted core
+  # (ADR-17). A library can depend on a declaration that a rule removes.
+  def test_source_rbs_libraries_build_on_every_shifted_core
+    libraries = RBS::Repository::DEFAULT_STDLIB_ROOT.children.select(&:directory?).map { |path| path.basename.to_s }.sort
+    failures = lambda do |core_root|
+      loader = core_root ? RBS::EnvironmentLoader.new(core_root: core_root) : RBS::EnvironmentLoader.new
+      libraries.each { |library| loader.add(library: library, version: nil) }
+      environment = RBS::Environment.from_loader(loader).resolve_type_names
+      builder = RBS::DefinitionBuilder.new(env: environment)
+      errors = environment.class_decls.keys.flat_map do |name|
+        [-> { builder.build_instance(name) }, -> { builder.build_singleton(name) }].filter_map do |build|
+          build.call
+          nil
+        rescue RBS::BaseError => error
+          "#{name}: #{error.class}"
+        end
+      end
+      errors + environment.class_alias_decls.keys.filter_map do |name|
+        environment.normalize_module_name(name)
+        nil
+      rescue RBS::BaseError => error
+        "#{name}: #{error.class}"
+      end
+    end
+    baseline = failures.call(nil)
+    self.class.shifted_roots.each do |target, root|
+      assert_empty failures.call(root) - baseline, "#{target} breaks Source RBS library signatures"
+    end
+  end
+
+  # Source RBS moved these APIs from standard libraries into core. The targets
+  # still ship them in standard libraries, and the Source RBS library
+  # signatures no longer declare them (ADR-28).
+  def test_apis_promoted_from_standard_libraries_stay_in_core
+    %w[3.3 3.4].each do |target|
+      assert definition(target, "Set").methods.key?(:add), target
+      assert definition(target, "Pathname").methods.key?(:join), target
+      assert definition(target, "Kernel").methods.key?(:Pathname), target
+      assert definition(target, "Thread::Monitor").methods.key?(:enter), target
+      assert definition(target, "Thread::Monitor::ConditionVariable").methods.key?(:wait), target
+      assert self.class.builders.fetch(target).env.class_alias_decls.key?(RBS::TypeName.parse("::Monitor")), target
+      assert_equal ["(?::int fraction_digits) -> ::String"], method_types(target, "Time", :xmlschema).map(&:to_s), target
+    end
+  end
+
   def test_rbs_44_ruby_41_additions_and_removals_are_shifted_for_stable_targets
     %w[3.3 3.4].each do |target|
       object_space = definition(target, "ObjectSpace", singleton: true)
       assert object_space.methods.key?(:_id2ref), "#{target} ObjectSpace._id2ref"
       assert_equal ["(::Integer id) -> untyped"], method_types(target, "ObjectSpace", :_id2ref, singleton: true).map(&:to_s)
-      assert_includes object_space.methods.fetch(:_id2ref).annotations.map(&:string), "deprecated"
+      assert_empty object_space.methods.fetch(:_id2ref).annotations, "#{target} ObjectSpace._id2ref is deprecated only from Ruby 4.0"
 
       refute definition(target, "Integer").methods.key?(:bit_count), "#{target} Integer#bit_count"
       refute definition(target, "Range").methods.key?(:clamp), "#{target} Range#clamp"
@@ -178,7 +304,7 @@ class CoreRulesTest < Minitest::Test
         refute definition(target, "RubyVM::YJIT", singleton: true).methods.key?(name), "#{target} YJIT.#{name}"
       end
 
-      %w[AbstractMethodError Thread::Monitor Thread::Monitor::ConditionVariable Monitor Ruby::SourceRange].each do |decl|
+      %w[AbstractMethodError Ruby Ruby::SourceRange].each do |decl|
         error = assert_raises(RuntimeError) { definition(target, decl) }
         assert_match(/Unknown name for build_instance: ::#{Regexp.escape(decl)}/, error.message)
       end
@@ -230,8 +356,6 @@ class CoreRulesTest < Minitest::Test
         method_types(target, "Ractor", name).each { |type| refute type.type.optional_keywords.key?(:timeout) }
         method_types(target, "Ractor", name, singleton: true).each { |type| refute type.type.optional_keywords.key?(:timeout) }
       end
-      assert_equal ["(?) -> ::Array[untyped]"], method_types(target, "Ractor", :select, singleton: true).map(&:to_s)
-      method_types(target, "Ractor::Port", :receive).each { |type| refute type.type.required_keywords.key?(:timeout) }
 
       assert_equal ["(::String::selector source, ::string replacement) -> ::String"], method_types(target, "String", :tr).map(&:to_s)
       assert_equal ["(::String::selector source, ::string replacement) -> self?"], method_types(target, "String", :tr!).map(&:to_s)

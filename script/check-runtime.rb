@@ -5,6 +5,7 @@ require "json"
 require "digest"
 require "pathname"
 require "rbconfig"
+require "stringio"
 require "timeout"
 require "tmpdir"
 
@@ -266,7 +267,17 @@ class RuntimeChecks
       },
       "object_space._id2ref.before_4.1" => -> {
         obj = Object.new
-        assert(ObjectSpace._id2ref(obj.object_id).equal?(obj), "ObjectSpace._id2ref did not return original object")
+        deprecated = Warning[:deprecated]
+        stderr = $stderr
+        begin
+          Warning[:deprecated] = true
+          $stderr = StringIO.new
+          assert(ObjectSpace._id2ref(obj.object_id).equal?(obj), "ObjectSpace._id2ref did not return original object")
+          assert($stderr.string.empty?, "ObjectSpace._id2ref unexpectedly warned: #{$stderr.string.strip}")
+        ensure
+          $stderr = stderr
+          Warning[:deprecated] = deprecated
+        end
       },
       "integer.bit_count.before_4.1" => -> { absent(1, :bit_count) },
       "range.clamp.before_4.1" => -> { absent(1..5, :clamp) },
@@ -356,13 +367,6 @@ class RuntimeChecks
       "module.method_defined?.include_all.before_4.1" => -> { rejects(ArgumentError) { String.method_defined?(:size, true, true) } },
       "ractor.receive.timeout.before_4.1" => -> { assert(Ractor.instance_method(:receive).arity == 0, "Ractor#receive arity differs") },
       "ractor.self.receive.timeout.before_4.1" => -> { rejects(ArgumentError) { Ractor.receive(timeout: 0) } },
-      "ractor.self.select.timeout.before_4.1" => -> {
-        error = captured { Ractor.select(Ractor.current, timeout: 0) }
-        assert(error.is_a?(ArgumentError) && error.message.include?("timeout"), "expected unknown keyword :timeout, got #{error.inspect}")
-      },
-      "ractor.port.receive.timeout.before_4.1" => -> {
-        assert(!Ractor.const_defined?(:Port), "Ractor::Port unexpectedly defined")
-      },
       "string.tr.hash.before_4.1" => -> { rejects(ArgumentError) { "abc".tr({ "a" => "b" }) } },
       "string.tr!.hash.before_4.1" => -> { rejects(ArgumentError) { (+"abc").tr!({ "a" => "b" }) } },
       "io.buffer.before_4.1" => -> {
@@ -378,18 +382,6 @@ class RuntimeChecks
         %i[advance bit_count source].each { |name| absent(buf, name) }
         assert(buf.slice.instance_of?(IO::Buffer), "IO::Buffer#slice must return IO::Buffer")
         buf.free
-      },
-      "thread.monitor.before_4.1" => -> {
-        assert(!Thread.const_defined?(:Monitor, false), "Thread::Monitor unexpectedly defined")
-      },
-      "thread.monitor.condition_variable.before_4.1" => -> {
-        assert(!Thread.const_defined?(:Monitor, false), "Thread::Monitor unexpectedly defined")
-      },
-      "monitor.alias.before_4.1" => -> {
-        assert(system({ "RUBYOPT" => nil }, RbConfig.ruby, "--disable-gems", "-e", "exit(Object.const_defined?(:Monitor) ? 1 : 0)"), "Monitor unexpectedly defined in core")
-      },
-      "ruby.source_range.before_4.1" => -> {
-        assert(!Object.const_defined?(:Ruby) || !Ruby.const_defined?(:SourceRange), "Ruby::SourceRange unexpectedly defined")
       },
       "dir.entry_type.before_4.1" => -> {
         absent(Dir, :scan)
@@ -409,6 +401,122 @@ class RuntimeChecks
       },
       "proc.ruby2_keywords.before_4.1" => -> {
         assert(Proc.instance_methods(false).include?(:ruby2_keywords), "Proc#ruby2_keywords missing")
+      },
+      "ractor.self.select.before_4.0" => -> {
+        expected = [[:rest, :ractors], [:key, :yield_value], [:key, :move]]
+        assert(Ractor.method(:select).parameters == expected, "Ractor.select parameters differ: #{Ractor.method(:select).parameters.inspect}")
+      },
+      "ractor.port.before_4.0" => -> { assert(!Ractor.const_defined?(:Port), "Ractor::Port unexpectedly defined") },
+      "ractor.self.shareable_proc.before_4.0" => -> { absent(Ractor, :shareable_proc) },
+      "ractor.self.shareable_lambda.before_4.0" => -> { absent(Ractor, :shareable_lambda) },
+      "ractor.default_port.before_4.0" => -> { absent(Ractor.current, :default_port) },
+      "ractor.join.before_4.0" => -> { absent(Ractor.current, :join) },
+      "ractor.monitor.before_4.0" => -> { absent(Ractor.current, :monitor) },
+      "ractor.unmonitor.before_4.0" => -> { absent(Ractor.current, :unmonitor) },
+      "ractor.value.before_4.0" => -> { absent(Ractor.current, :value) },
+      "ractor.self.receive_if.before_4.0" => -> {
+        assert(Ractor.singleton_class.public_method_defined?(:receive_if), "Ractor.receive_if missing")
+        assert(Ractor.method(:receive_if).parameters == [[:block, :b]], "Ractor.receive_if parameters differ")
+      },
+      "ractor.self.yield.before_4.0" => -> {
+        assert(Ractor.singleton_class.public_method_defined?(:yield), "Ractor.yield missing")
+        assert(Ractor.method(:yield).parameters == [[:req, :obj], [:key, :move]], "Ractor.yield parameters differ")
+      },
+      "ractor.close_incoming.before_4.0" => -> {
+        assert(Ractor.public_method_defined?(:close_incoming) && Ractor.instance_method(:close_incoming).arity == 0, "Ractor#close_incoming differs")
+      },
+      "ractor.close_outgoing.before_4.0" => -> {
+        assert(Ractor.public_method_defined?(:close_outgoing) && Ractor.instance_method(:close_outgoing).arity == 0, "Ractor#close_outgoing differs")
+      },
+      "ractor.take.before_4.0" => -> {
+        assert(Ractor.public_method_defined?(:take) && Ractor.instance_method(:take).arity == 0, "Ractor#take differs")
+      },
+      "ractor.self._require.before_3.4" => -> { introduced(Ractor, :_require) {} },
+      "ractor.self.aref.before_3.4" => -> {
+        introduced(Ractor, :[]) { assert(Ractor[:rbs_shifter_probe_missing].nil?, "Ractor.[] differs") }
+      },
+      "ractor.self.aset.before_3.4" => -> {
+        introduced(Ractor, :[]=) { assert((Ractor[:rbs_shifter_probe] = 1) == 1 && Ractor[:rbs_shifter_probe] == 1, "Ractor.[]= differs") }
+      },
+      "ractor.self.main?.before_3.4" => -> { introduced(Ractor, :main?) { assert(Ractor.main? == true, "Ractor.main? differs") } },
+      "ractor.self.store_if_absent.before_3.4" => -> {
+        introduced(Ractor, :store_if_absent) do
+          assert(Ractor.store_if_absent(:rbs_shifter_probe_store) { |value| value.nil? ? :stored : :unexpected } == :stored, "Ractor.store_if_absent differs")
+        end
+      },
+      "ractor.aref.deprecation.before_3.4" => -> {
+        assert(Ractor.public_method_defined?(:[]) && Ractor.current[:rbs_shifter_probe_missing].nil?, "Ractor#[] differs")
+        assert(Ractor.respond_to?(:[]) == (@branch != "3.3"), "Ractor.[] replacement availability differs")
+      },
+      "ractor.aset.deprecation.before_3.4" => -> {
+        assert(Ractor.public_method_defined?(:[]=) && (Ractor.current[:rbs_shifter_probe_instance] = 2) == 2, "Ractor#[]= differs")
+        assert(Ractor.respond_to?(:[]=) == (@branch != "3.3"), "Ractor.[]= replacement availability differs")
+      },
+      "ruby.module.before_4.0" => -> { assert(!Object.const_defined?(:Ruby), "Ruby unexpectedly defined") },
+      "encoding.unicode_version.before_4.0" => -> {
+        assert(!Encoding.const_defined?(:UNICODE_VERSION), "Encoding::UNICODE_VERSION unexpectedly defined")
+      },
+      "ruby_vm.rjit.enabled?.before_4.0" => -> {
+        assert(defined?(RubyVM::RJIT) && [true, false].include?(RubyVM::RJIT.enabled?), "RubyVM::RJIT.enabled? differs")
+      },
+      "ruby_vm.rjit.enable.before_4.0" => -> {
+        assert(defined?(RubyVM::RJIT) && RubyVM::RJIT.method(:enable).parameters.empty?, "RubyVM::RJIT.enable differs")
+      },
+      "refinement.refined_class.before_3.4" => -> {
+        refinement = Module.new { refine(String) {} }.refinements.first
+        if @branch == "3.3"
+          previous = Warning[:deprecated]
+          Warning[:deprecated] = false
+          begin
+            assert(Refinement.public_method_defined?(:refined_class) && refinement.refined_class.equal?(String), "Refinement#refined_class differs")
+          ensure
+            Warning[:deprecated] = previous
+          end
+        else
+          absent(refinement, :refined_class)
+        end
+      },
+      "ruby_vm.ast.node.locations.before_3.4" => -> {
+        node = RubyVM::AbstractSyntaxTree.parse("1")
+        introduced(node, :locations) { assert(node.locations.all? { |location| location.is_a?(RubyVM::AbstractSyntaxTree::Location) }, "Node#locations differs") }
+      },
+      "ruby_vm.ast.location.before_3.4" => -> {
+        assert(RubyVM::AbstractSyntaxTree.const_defined?(:Location) == (@branch != "3.3"), "RubyVM::AbstractSyntaxTree::Location availability differs")
+      },
+      "thread.each_caller_location.arguments.before_3.4" => -> {
+        if @branch == "3.3"
+          rejects(ArgumentError) { Thread.each_caller_location(0) { |_location| } }
+        else
+          frames = []
+          Thread.each_caller_location(0, 1) { |location| frames << location }
+          assert(frames.length == 1 && frames.first.is_a?(Thread::Backtrace::Location), "Thread.each_caller_location(start, length) differs")
+        end
+      },
+      "warning.category.strict_unused_block.before_3.4" => -> {
+        %i[deprecated experimental performance].each { |category| assert([true, false].include?(Warning[category]), "Warning[#{category.inspect}] differs") }
+        if @branch == "3.3"
+          rejects(ArgumentError) { Warning[:strict_unused_block] }
+        else
+          assert([true, false].include?(Warning[:strict_unused_block]), "Warning[:strict_unused_block] differs")
+        end
+      },
+      "io.buffer.int128.before_4.0" => -> {
+        assert(IO::Buffer.size_of(:u64) == 8 && IO::Buffer.size_of(:S64) == 8, "IO::Buffer.size_of differs for 64-bit types")
+        %i[u128 U128 s128 S128].each { |type| rejects(ArgumentError) { IO::Buffer.size_of(type) } }
+      },
+      "file.stat.birthtime.before_4.0" => -> {
+        stat = File.stat(__FILE__)
+        assert(!stat.respond_to?(:birthtime), "File::Stat#birthtime is unexpectedly implemented")
+        rejects(NotImplementedError) { stat.birthtime }
+        assert(File.birthtime(__FILE__).is_a?(Time), "File.birthtime differs")
+      },
+      "range.step.non_numeric.before_3.4" => -> {
+        assert((1..5).step(2).is_a?(Enumerator::ArithmeticSequence) && ("a".."e").step(2).to_a == %w[a c e], "Range#step with an integer differs")
+        if @branch == "3.3"
+          rejects(TypeError) { ("a".."aaa").step("a").first(1) }
+        else
+          assert(("a".."aaa").step("a").to_a == %w[a aa aaa], "Range#step with a non-numeric step differs")
+        end
       }
     }
     %i[bit_clear bit_count bit_flip bit_get bit_index bit_put bit_set bit_set?
