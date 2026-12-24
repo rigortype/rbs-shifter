@@ -71,6 +71,18 @@ ruby script/audit-runtime.rb audit-3.4.json
 ruby script/audit-diff.rb audit-rbs-3.9.5.json audit-3.4.json
 ```
 
+Before the Source RBS pin moves, check what the unreleased upstream signatures
+would change. The report lists the rules that no longer apply and the
+declarations that differ from Source RBS. Nothing is generated from them:
+
+```sh
+git clone --depth 1 https://github.com/ruby/rbs upstream-rbs
+bundle exec ruby script/check-upstream.rb upstream-rbs/core
+```
+
+The weekly `Check upstream updates` workflow runs the same check and writes the
+report to its job summary. It does not fail when the report finds differences.
+
 ## Ruby 4.1 preview target
 
 An opt-in rules file shifts the RBS 4.4.0 core for selected APIs in the

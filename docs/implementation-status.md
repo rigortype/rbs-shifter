@@ -22,6 +22,9 @@ Checked on 2026-12-24.
   runtime or consumer evidence.
 - A read-only updater detects changes to stable RBS, target Ruby patches, and
   maintenance status. A weekly CI job reports changes without editing rules.
+- `script/check-upstream.rb` reports which rules stop applying on the unreleased
+  upstream signatures, and which declarations differ from Source RBS. The
+  weekly job runs it against ruby/rbs `master` and never fails on a difference.
 
 ## Observed verification
 
